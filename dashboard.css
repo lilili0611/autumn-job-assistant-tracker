@@ -620,6 +620,12 @@ h1 {
   resize: vertical;
   line-height: 1.6;
 }
+.personal-advantages-text {
+  width: 100%;
+  min-height: 180px;
+  resize: vertical;
+  line-height: 1.7;
+}
 .kv-del-btn {
   display: grid;
   place-items: center;

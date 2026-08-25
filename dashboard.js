@@ -33,7 +33,7 @@
       "自我评价": "具备扎实的AI技术认知与产品化落地经验，深度理解大语言模型、多智能体交互机制。自驱力强，跨部门沟通流畅，多次主导高校与工业级产学研项目。"
     },
     "个人优势": {
-      "核心优势": "具备产品规划、跨团队协作与复杂项目落地能力，善于将技术能力转化为可验证的业务价值。"
+      "个人优势": "具备产品规划、跨团队协作与复杂项目落地能力，善于将技术能力转化为可验证的业务价值。"
     },
     "教育经历": [
       {
@@ -61,25 +61,24 @@
     ],
     "实习经历": [
       {
-        "_rowName": "字节跳动",
         "单位": "北京字节跳动科技有限公司",
-        "部门": "商业化产品部",
         "岗位": "AI产品经理实习生",
-        "开始": "2025-06",
-        "结束": "至今",
-        "证明人": "王主管",
-        "岗位职责": "1. 主导智能广告生成 Agent 方案设计，构建提示词工程与评估指标集；\n2. 协同算法团队完成模型微调与端到端延迟优化，CTR 提升 12.4%；\n3. 撰写多份高保真 PRD 与交互原型，推动敏捷迭代上线。"
+        "工作开始时间": "2025-06",
+        "工作结束时间": "至今",
+        "岗位类型": "实习",
+        "岗位职责": "1. 主导智能广告生成 Agent 方案设计，构建提示词工程与评估指标集；\n2. 协同算法团队完成模型微调与端到端延迟优化，CTR 提升 12.4%；\n3. 撰写多份高保真 PRD 与交互原型，推动敏捷迭代上线。",
+        "主要成果": "推动核心方案按计划上线并完成效果验证。"
       }
     ],
     "项目经历": [
       {
-        "_rowName": "Multi-Agent 仿真系统",
         "项目名称": "基于大模型多智能体的自动化仿真与决策工作流平台",
+        "项目开始时间": "2024-09",
+        "项目结束时间": "2025-05",
         "角色": "核心负责人",
-        "开始": "2024-09",
-        "结束": "2025-05",
+        "项目概述": "面向工业仿真场景，构建大模型多智能体自动化决策工作流平台。",
         "主要工作": "1. 设计认知层-技能层解耦架构，结合拓扑校验与动态 Prompt 编排实现手绘草图到工业仿真的端到端闭环；\n2. 提出基于质心的空间推理机制，弥合自然语言与抽象边界条件之间的语义差距；\n3. 投稿 SCI/EI 顶级期刊一篇 (Under Review)。",
-        "技术栈": "Python, LLM Agent, LangChain, Vue.js, FastAPI"
+        "项目成果": "完成核心工作流验证并形成可复用的项目方法论。"
       }
     ],
     "竞赛与技能": {
@@ -398,6 +397,27 @@
   }
 
   const RESUME_SECTIONS = ['优先信息', '基本信息', '个人优势', '教育经历', '实习经历', '项目经历', '竞赛与技能'];
+  const PERSONAL_ADVANTAGE_KEY = '个人优势';
+  const FIXED_EXPERIENCE_FIELDS = {
+    '实习经历': [
+      { key: '单位', label: '单位' },
+      { key: '岗位', label: '岗位' },
+      { key: '工作开始时间', label: '工作开始时间' },
+      { key: '工作结束时间', label: '工作结束时间' },
+      { key: '岗位类型', label: '岗位类型' },
+      { key: '岗位职责', label: '岗位职责', textarea: true },
+      { key: '主要成果', label: '主要成果', textarea: true }
+    ],
+    '项目经历': [
+      { key: '项目名称', label: '项目名称' },
+      { key: '项目开始时间', label: '项目开始时间' },
+      { key: '项目结束时间', label: '项目结束时间' },
+      { key: '角色', label: '角色' },
+      { key: '项目概述', label: '项目概述', textarea: true },
+      { key: '主要工作', label: '主要工作', textarea: true },
+      { key: '项目成果', label: '项目成果', textarea: true }
+    ]
+  };
 
   function textValue(value) {
     if (value === undefined || value === null) return '';
@@ -414,6 +434,37 @@
 
   function nonEmptyObject(entries) {
     return Object.fromEntries(entries.filter(([, value]) => textValue(value) !== ''));
+  }
+
+  function normalizePersonalAdvantages(value) {
+    if (typeof value === 'string') return { [PERSONAL_ADVANTAGE_KEY]: value.trim() };
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    const combined = Object.values(value).map(textValue).filter(Boolean).join('\n\n');
+    return combined ? { [PERSONAL_ADVANTAGE_KEY]: combined } : {};
+  }
+
+  function normalizeFixedExperienceItem(item, section) {
+    const source = item && typeof item === 'object' ? item : {};
+    if (section === '实习经历') {
+      return nonEmptyObject([
+        ['单位', source['单位'] || source.company],
+        ['岗位', source['岗位'] || source.title],
+        ['工作开始时间', source['工作开始时间'] || source['开始时间'] || source['开始'] || source.start],
+        ['工作结束时间', source['工作结束时间'] || source['结束时间'] || source['结束'] || source.end],
+        ['岗位类型', source['岗位类型'] || source['类型'] || source.employment_type],
+        ['岗位职责', source['岗位职责'] || source['工作概述'] || source.responsibilities || source.summary],
+        ['主要成果', source['主要成果'] || source['项目成果'] || source.achievements || source.project_results]
+      ]);
+    }
+    return nonEmptyObject([
+      ['项目名称', source['项目名称'] || source.name || source._rowName],
+      ['项目开始时间', source['项目开始时间'] || source['开始时间'] || source['开始'] || source.start],
+      ['项目结束时间', source['项目结束时间'] || source['结束时间'] || source['结束'] || source.end],
+      ['角色', source['角色'] || source.role],
+      ['项目概述', source['项目概述'] || source.summary],
+      ['主要工作', source['主要工作'] || source.responsibilities],
+      ['项目成果', source['项目成果'] || source.results]
+    ]);
   }
 
   function canonicalizeForCompare(value) {
@@ -435,10 +486,10 @@
     return {
       '优先信息': candidate['优先信息'] || {},
       '基本信息': candidate['基本信息'] || {},
-      '个人优势': candidate['个人优势'] || {},
+      '个人优势': normalizePersonalAdvantages(candidate['个人优势']),
       '教育经历': Array.isArray(candidate['教育经历']) ? candidate['教育经历'] : [],
-      '实习经历': Array.isArray(candidate['实习经历']) ? candidate['实习经历'] : [],
-      '项目经历': Array.isArray(candidate['项目经历']) ? candidate['项目经历'] : [],
+      '实习经历': Array.isArray(candidate['实习经历']) ? candidate['实习经历'].map(item => normalizeFixedExperienceItem(item, '实习经历')) : [],
+      '项目经历': Array.isArray(candidate['项目经历']) ? candidate['项目经历'].map(item => normalizeFixedExperienceItem(item, '项目经历')) : [],
       '竞赛与技能': candidate['竞赛与技能'] || {}
     };
   }
@@ -465,42 +516,34 @@
       ...(Array.isArray(candidate.work_experience) ? candidate.work_experience : [])
     ];
     const internships = experienceItems.map(item => nonEmptyObject([
-      ['_rowName', item.company || item.title || '工作经历'],
       ['单位', item.company],
       ['岗位', item.title],
-      ['开始', item.start],
-      ['结束', item.end],
-      ['类型', item.employment_type],
-      ['项目', textValue(item.project)],
-      ['工作概述', item.summary],
-      ['岗位职责', textValue(item.responsibilities)],
-      ['主要成果', textValue(item.achievements)],
-      ['项目成果', textValue(item.project_results)]
+      ['工作开始时间', item.start],
+      ['工作结束时间', item.end],
+      ['岗位类型', item.employment_type],
+      ['岗位职责', [textValue(item.project), textValue(item.summary), textValue(item.responsibilities)].filter(Boolean).join('\n\n')],
+      ['主要成果', [textValue(item.achievements), textValue(item.project_results)].filter(Boolean).join('\n\n')]
     ]));
 
     const projects = (Array.isArray(candidate.independent_projects) ? candidate.independent_projects : []).map(item => nonEmptyObject([
-      ['_rowName', item.name || item.role || '项目经历'],
       ['项目名称', item.name],
+      ['项目开始时间', item.start],
+      ['项目结束时间', item.end],
       ['角色', item.role],
-      ['开始', item.start],
-      ['结束', item.end],
-      ['形式', item.mode],
-      ['项目概述', item.summary],
+      ['项目概述', [textValue(item.mode), textValue(item.summary)].filter(Boolean).join('\n')],
       ['主要工作', textValue(item.responsibilities)],
       ['项目成果', textValue(item.results)]
     ]));
 
-    const highlights = {};
-    (Array.isArray(candidate.highlights) ? candidate.highlights : []).forEach((item, index) => {
-      const title = textValue(item.title) || `简历亮点 ${index + 1}`;
+    const highlights = (Array.isArray(candidate.highlights) ? candidate.highlights : []).map(item => {
       const detail = textValue(item.detail);
       const extras = Object.entries(item)
         .filter(([key]) => !['title', 'detail', 'index'].includes(key))
         .map(([, value]) => textValue(value))
         .filter(Boolean)
         .join('\n');
-      highlights[title] = [detail, extras].filter(Boolean).join('\n');
-    });
+      return [detail, extras].filter(Boolean).join('\n');
+    }).filter(Boolean).join('\n\n');
 
     return {
       '优先信息': nonEmptyObject([
@@ -513,7 +556,7 @@
         ['姓名', basics.name],
         ['教育背景', basics.education_headline]
       ]),
-      '个人优势': highlights,
+      '个人优势': highlights ? { [PERSONAL_ADVANTAGE_KEY]: highlights } : {},
       '教育经历': education,
       '实习经历': internships,
       '项目经历': projects,
@@ -647,7 +690,7 @@
   async function loadResume() {
     const saved = await storageGet(RESUME_STORAGE_KEY);
     if (saved && typeof saved === 'object') {
-      currentResume = saved;
+      currentResume = normalizeNativeResume(saved);
     } else {
       currentResume = DEFAULT_RESUME;
       await storageSet(RESUME_STORAGE_KEY, currentResume);
@@ -658,73 +701,79 @@
   }
 
   function renderResumeEditor() {
-    // 渲染 KV 区域：优先信息、基本信息、个人优势、竞赛与技能
-    ['优先信息', '基本信息', '个人优势', '竞赛与技能'].forEach(sec => {
+    // 渲染 KV 区域：优先信息、基本信息、竞赛与技能
+    ['优先信息', '基本信息', '竞赛与技能'].forEach(sec => {
       const container = $(`#kv-${sec}`);
       if (!container) return;
       const data = currentResume[sec] || {};
-      const useTextarea = sec === '个人优势';
       container.innerHTML = Object.entries(data).map(([k, v]) => `
-        <div class="kv-row ${useTextarea ? 'long-value' : ''}" data-section="${sec}">
+        <div class="kv-row" data-section="${sec}">
           <input type="text" class="kv-key" value="${escapeHtml(k)}" placeholder="字段名称">
-          ${useTextarea
-            ? `<textarea class="kv-val" rows="4" placeholder="内容值">${escapeHtml(v)}</textarea>`
-            : `<input type="text" class="kv-val" value="${escapeHtml(v)}" placeholder="内容值">`
-          }
+          <input type="text" class="kv-val" value="${escapeHtml(v)}" placeholder="内容值">
           <button type="button" class="kv-del-btn" data-action="del-kv" title="删除字段">✕</button>
         </div>
       `).join('');
     });
+
+    const advantagesInput = $('#personalAdvantagesText');
+    if (advantagesInput) {
+      advantagesInput.value = currentResume['个人优势']?.[PERSONAL_ADVANTAGE_KEY] || '';
+    }
 
     // 渲染经历列表：教育经历、实习经历、项目经历
     ['教育经历', '实习经历', '项目经历'].forEach(sec => {
       const container = $(`#exp-${sec}`);
       if (!container) return;
       const list = Array.isArray(currentResume[sec]) ? currentResume[sec] : [];
-      container.innerHTML = list.map((item, idx) => `
-        <div class="exp-item-card" data-section="${sec}" data-index="${idx}">
-          <div class="exp-item-header">
-            <h4>#${idx + 1} ${escapeHtml(item._rowName || '经历')}</h4>
-            <div>
+      container.innerHTML = list.map((item, idx) => {
+        const fixedFields = FIXED_EXPERIENCE_FIELDS[sec];
+        const title = sec === '实习经历'
+          ? (item['单位'] || `第 ${idx + 1} 条实习`)
+          : sec === '项目经历'
+            ? (item['项目名称'] || `第 ${idx + 1} 个项目`)
+            : (item._rowName || `第 ${idx + 1} 条教育经历`);
+        const fields = fixedFields || [
+          { key: '_rowName', label: '经历标签' },
+          ...Object.keys(item).filter(key => key !== '_rowName').map(key => ({
+            key,
+            label: key,
+            textarea: ['主要工作', '岗位职责', '自我评价', '项目职责', '主要成果', '项目成果'].includes(key)
+          }))
+        ];
+        return `
+          <div class="exp-item-card" data-section="${sec}" data-index="${idx}">
+            <div class="exp-item-header">
+              <h4>#${idx + 1} ${escapeHtml(title)}</h4>
               <button type="button" class="btn-sm btn-danger" data-action="del-exp">删除此条</button>
             </div>
-          </div>
-          <div class="exp-fields-grid">
-            <div class="form-item">
-              <label>经历标签 (_rowName)</label>
-              <input type="text" class="exp-field" data-key="_rowName" value="${escapeHtml(item._rowName || '')}" placeholder="例如：硕士 / 腾讯">
-            </div>
-            ${Object.entries(item).filter(([k]) => k !== '_rowName').map(([k, v]) => {
-              const isLongText = ['主要工作', '岗位职责', '自我评价', '项目职责'].includes(k);
-              return `
-                <div class="form-item ${isLongText ? 'full-w' : ''}">
-                  <label>${escapeHtml(k)}</label>
-                  ${isLongText 
-                    ? `<textarea class="exp-field" data-key="${escapeHtml(k)}" rows="3">${escapeHtml(v)}</textarea>`
-                    : `<input type="text" class="exp-field" data-key="${escapeHtml(k)}" value="${escapeHtml(v)}">`
+            <div class="exp-fields-grid">
+              ${fields.map(field => `
+                <div class="form-item ${field.textarea ? 'full-w' : ''}">
+                  <label>${escapeHtml(field.label)}</label>
+                  ${field.textarea
+                    ? `<textarea class="exp-field" data-key="${escapeHtml(field.key)}" rows="4">${escapeHtml(item[field.key] || '')}</textarea>`
+                    : `<input type="text" class="exp-field" data-key="${escapeHtml(field.key)}" value="${escapeHtml(item[field.key] || '')}">`
                   }
                 </div>
-              `;
-            }).join('')}
+              `).join('')}
+            </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     });
   }
 
   // 添加 KV 字段函数
   function addKvField(sec) {
+    if (sec === '个人优势') return;
     const container = $(`#kv-${sec}`);
     if (!container) return;
     const row = document.createElement('div');
-    row.className = `kv-row ${sec === '个人优势' ? 'long-value' : ''}`;
+    row.className = 'kv-row';
     row.setAttribute('data-section', sec);
     row.innerHTML = `
       <input type="text" class="kv-key" placeholder="新字段名称">
-      ${sec === '个人优势'
-        ? '<textarea class="kv-val" rows="4" placeholder="详细描述你的个人优势"></textarea>'
-        : '<input type="text" class="kv-val" placeholder="内容值">'
-      }
+      <input type="text" class="kv-val" placeholder="内容值">
       <button type="button" class="kv-del-btn" data-action="del-kv" title="删除字段">✕</button>
     `;
     container.appendChild(row);
@@ -752,31 +801,26 @@
         { k: '结束时间', label: '结束时间', val: '2026-06' }
       ];
     } else if (sec === '实习经历') {
-      defaultFields = [
-        { k: '_rowName', label: '经历标签', val: '实习单位简写' },
-        { k: '单位', label: '单位全称', val: '' },
-        { k: '部门', label: '部门', val: '' },
-        { k: '岗位', label: '岗位名称', val: '' },
-        { k: '开始', label: '开始时间', val: '2025-06' },
-        { k: '结束', label: '结束时间', val: '至今' },
-        { k: '岗位职责', label: '岗位职责 (长文本)', val: '', isTextarea: true }
-      ];
+      defaultFields = FIXED_EXPERIENCE_FIELDS[sec].map(field => ({
+        k: field.key,
+        label: field.label,
+        val: field.key === '岗位类型' ? '实习' : '',
+        isTextarea: field.textarea
+      }));
     } else if (sec === '项目经历') {
-      defaultFields = [
-        { k: '_rowName', label: '经历标签', val: '项目简称' },
-        { k: '项目名称', label: '项目全称', val: '' },
-        { k: '角色', label: '担任角色', val: '核心负责人' },
-        { k: '开始', label: '开始时间', val: '2024-09' },
-        { k: '结束', label: '结束时间', val: '至今' },
-        { k: '主要工作', label: '主要工作 (长文本)', val: '', isTextarea: true }
-      ];
+      defaultFields = FIXED_EXPERIENCE_FIELDS[sec].map(field => ({
+        k: field.key,
+        label: field.label,
+        val: '',
+        isTextarea: field.textarea
+      }));
     }
 
     const currentCount = container.querySelectorAll('.exp-item-card').length + 1;
 
     card.innerHTML = `
       <div class="exp-item-header">
-        <h4>#${currentCount} 新增经历</h4>
+        <h4>#${currentCount} ${sec === '实习经历' ? '新增实习' : sec === '项目经历' ? '新增项目' : '新增教育经历'}</h4>
         <button type="button" class="btn-sm btn-danger" data-action="del-exp">删除此条</button>
       </div>
       <div class="exp-fields-grid">
@@ -835,7 +879,12 @@
         if (parent) {
           parent.querySelectorAll('.exp-item-card').forEach((c, idx) => {
             const h4 = c.querySelector('.exp-item-header h4');
-            const tag = c.querySelector('.exp-field[data-key="_rowName"]')?.value || '经历';
+            const section = c.getAttribute('data-section');
+            const tag = section === '实习经历'
+              ? (c.querySelector('.exp-field[data-key="单位"]')?.value || `第 ${idx + 1} 条实习`)
+              : section === '项目经历'
+                ? (c.querySelector('.exp-field[data-key="项目名称"]')?.value || `第 ${idx + 1} 个项目`)
+                : (c.querySelector('.exp-field[data-key="_rowName"]')?.value || `第 ${idx + 1} 条教育经历`);
             if (h4) h4.textContent = `#${idx + 1} ${tag}`;
           });
         }
@@ -866,7 +915,7 @@
     const updated = {};
 
     // 收集 KV
-    ['优先信息', '基本信息', '个人优势', '竞赛与技能'].forEach(sec => {
+    ['优先信息', '基本信息', '竞赛与技能'].forEach(sec => {
       updated[sec] = {};
       const rows = $$(`#kv-${sec} .kv-row`);
       rows.forEach(r => {
@@ -875,6 +924,9 @@
         if (k) updated[sec][k] = v;
       });
     });
+
+    const advantagesText = $('#personalAdvantagesText')?.value.trim() || '';
+    updated['个人优势'] = advantagesText ? { [PERSONAL_ADVANTAGE_KEY]: advantagesText } : {};
 
     // 收集经历
     ['教育经历', '实习经历', '项目经历'].forEach(sec => {
@@ -1159,7 +1211,7 @@
         }
         currentResume = extension === 'json'
           ? normalizeImportedResume(JSON.parse(raw.replace(/^\uFEFF/, '')))
-          : parseTextResume(raw, extension);
+          : normalizeNativeResume(parseTextResume(raw, extension));
         await storageSet(RESUME_STORAGE_KEY, currentResume);
         const persisted = await storageGet(RESUME_STORAGE_KEY);
         if (!resumeDataEquals(persisted, currentResume)) throw new Error('导入后的数据校验不一致');
