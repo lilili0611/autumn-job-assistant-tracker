@@ -32,6 +32,9 @@
       "紧急联系人": "李华 (父子 13900139000)",
       "自我评价": "具备扎实的AI技术认知与产品化落地经验，深度理解大语言模型、多智能体交互机制。自驱力强，跨部门沟通流畅，多次主导高校与工业级产学研项目。"
     },
+    "个人优势": {
+      "核心优势": "具备产品规划、跨团队协作与复杂项目落地能力，善于将技术能力转化为可验证的业务价值。"
+    },
     "教育经历": [
       {
         "_rowName": "硕士",
@@ -389,6 +392,131 @@
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  const RESUME_SECTIONS = ['优先信息', '基本信息', '个人优势', '教育经历', '实习经历', '项目经历', '竞赛与技能'];
+
+  function textValue(value) {
+    if (value === undefined || value === null) return '';
+    if (Array.isArray(value)) return value.map(textValue).filter(Boolean).join('\n');
+    if (typeof value === 'object') {
+      return Object.entries(value)
+        .filter(([key]) => key !== 'index')
+        .map(([, item]) => textValue(item))
+        .filter(Boolean)
+        .join('\n');
+    }
+    return String(value).trim();
+  }
+
+  function nonEmptyObject(entries) {
+    return Object.fromEntries(entries.filter(([, value]) => textValue(value) !== ''));
+  }
+
+  function normalizeNativeResume(candidate) {
+    return {
+      '优先信息': candidate['优先信息'] || {},
+      '基本信息': candidate['基本信息'] || {},
+      '个人优势': candidate['个人优势'] || {},
+      '教育经历': Array.isArray(candidate['教育经历']) ? candidate['教育经历'] : [],
+      '实习经历': Array.isArray(candidate['实习经历']) ? candidate['实习经历'] : [],
+      '项目经历': Array.isArray(candidate['项目经历']) ? candidate['项目经历'] : [],
+      '竞赛与技能': candidate['竞赛与技能'] || {}
+    };
+  }
+
+  function normalizeExternalResume(candidate) {
+    const basics = candidate.basics || {};
+
+    const education = (Array.isArray(candidate.education) ? candidate.education : []).map(item => nonEmptyObject([
+      ['_rowName', [item.school, item.degree].filter(Boolean).join(' · ')],
+      ['学校', item.school],
+      ['专业', item.major],
+      ['学历', item.degree],
+      ['开始时间', item.start],
+      ['结束时间', item.end],
+      ['GPA', item.gpa],
+      ['专业排名', item.rank],
+      ['核心课程', textValue(item.courses)],
+      ['证书', textValue(item.certificates)],
+      ['备注', item.notes]
+    ]));
+
+    const experienceItems = [
+      ...(Array.isArray(candidate.internships) ? candidate.internships : []),
+      ...(Array.isArray(candidate.work_experience) ? candidate.work_experience : [])
+    ];
+    const internships = experienceItems.map(item => nonEmptyObject([
+      ['_rowName', item.company || item.title || '工作经历'],
+      ['单位', item.company],
+      ['岗位', item.title],
+      ['开始', item.start],
+      ['结束', item.end],
+      ['类型', item.employment_type],
+      ['项目', textValue(item.project)],
+      ['工作概述', item.summary],
+      ['岗位职责', textValue(item.responsibilities)],
+      ['主要成果', textValue(item.achievements)],
+      ['项目成果', textValue(item.project_results)]
+    ]));
+
+    const projects = (Array.isArray(candidate.independent_projects) ? candidate.independent_projects : []).map(item => nonEmptyObject([
+      ['_rowName', item.name || item.role || '项目经历'],
+      ['项目名称', item.name],
+      ['角色', item.role],
+      ['开始', item.start],
+      ['结束', item.end],
+      ['形式', item.mode],
+      ['项目概述', item.summary],
+      ['主要工作', textValue(item.responsibilities)],
+      ['项目成果', textValue(item.results)]
+    ]));
+
+    const highlights = {};
+    (Array.isArray(candidate.highlights) ? candidate.highlights : []).forEach((item, index) => {
+      const title = textValue(item.title) || `简历亮点 ${index + 1}`;
+      const detail = textValue(item.detail);
+      const extras = Object.entries(item)
+        .filter(([key]) => !['title', 'detail', 'index'].includes(key))
+        .map(([, value]) => textValue(value))
+        .filter(Boolean)
+        .join('\n');
+      highlights[title] = [detail, extras].filter(Boolean).join('\n');
+    });
+
+    return {
+      '优先信息': nonEmptyObject([
+        ['手机', basics.phone],
+        ['邮箱', basics.email],
+        ['求职意向', basics.target_role],
+        ['个人作品', basics.portfolio]
+      ]),
+      '基本信息': nonEmptyObject([
+        ['姓名', basics.name],
+        ['教育背景', basics.education_headline]
+      ]),
+      '个人优势': highlights,
+      '教育经历': education,
+      '实习经历': internships,
+      '项目经历': projects,
+      '竞赛与技能': {}
+    };
+  }
+
+  function normalizeImportedResume(parsed) {
+    const candidate = parsed && parsed.resume && typeof parsed.resume === 'object'
+      ? parsed.resume
+      : parsed;
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+      throw new Error('简历 JSON 顶层必须是对象');
+    }
+    if (RESUME_SECTIONS.some(section => Object.prototype.hasOwnProperty.call(candidate, section))) {
+      return normalizeNativeResume(candidate);
+    }
+    if (candidate.basics || candidate.education || candidate.internships || candidate.work_experience || candidate.independent_projects) {
+      return normalizeExternalResume(candidate);
+    }
+    throw new Error('未识别到可导入的简历字段');
+  }
+
   // 搜索与过滤事件绑定
   $('#searchInput').addEventListener('input', renderRecords);
   $('#stageFilter').addEventListener('change', renderRecords);
@@ -508,15 +636,19 @@
   }
 
   function renderResumeEditor() {
-    // 渲染 KV 区域：优先信息、基本信息、竞赛与技能
-    ['优先信息', '基本信息', '竞赛与技能'].forEach(sec => {
+    // 渲染 KV 区域：优先信息、基本信息、个人优势、竞赛与技能
+    ['优先信息', '基本信息', '个人优势', '竞赛与技能'].forEach(sec => {
       const container = $(`#kv-${sec}`);
       if (!container) return;
       const data = currentResume[sec] || {};
+      const useTextarea = sec === '个人优势';
       container.innerHTML = Object.entries(data).map(([k, v]) => `
-        <div class="kv-row" data-section="${sec}">
+        <div class="kv-row ${useTextarea ? 'long-value' : ''}" data-section="${sec}">
           <input type="text" class="kv-key" value="${escapeHtml(k)}" placeholder="字段名称">
-          <input type="text" class="kv-val" value="${escapeHtml(v)}" placeholder="内容值">
+          ${useTextarea
+            ? `<textarea class="kv-val" rows="4" placeholder="内容值">${escapeHtml(v)}</textarea>`
+            : `<input type="text" class="kv-val" value="${escapeHtml(v)}" placeholder="内容值">`
+          }
           <button type="button" class="kv-del-btn" data-action="del-kv" title="删除字段">✕</button>
         </div>
       `).join('');
@@ -563,11 +695,14 @@
     const container = $(`#kv-${sec}`);
     if (!container) return;
     const row = document.createElement('div');
-    row.className = 'kv-row';
+    row.className = `kv-row ${sec === '个人优势' ? 'long-value' : ''}`;
     row.setAttribute('data-section', sec);
     row.innerHTML = `
       <input type="text" class="kv-key" placeholder="新字段名称">
-      <input type="text" class="kv-val" placeholder="内容值">
+      ${sec === '个人优势'
+        ? '<textarea class="kv-val" rows="4" placeholder="详细描述你的个人优势"></textarea>'
+        : '<input type="text" class="kv-val" placeholder="内容值">'
+      }
       <button type="button" class="kv-del-btn" data-action="del-kv" title="删除字段">✕</button>
     `;
     container.appendChild(row);
@@ -689,7 +824,7 @@
     const updated = {};
 
     // 收集 KV
-    ['优先信息', '基本信息', '竞赛与技能'].forEach(sec => {
+    ['优先信息', '基本信息', '个人优势', '竞赛与技能'].forEach(sec => {
       updated[sec] = {};
       const rows = $$(`#kv-${sec} .kv-row`);
       rows.forEach(r => {
@@ -745,14 +880,13 @@
     reader.onload = async (evt) => {
       try {
         const parsed = JSON.parse(evt.target.result);
-        if (parsed && typeof parsed === 'object') {
-          currentResume = parsed;
-          await storageSet(RESUME_STORAGE_KEY, currentResume);
-          renderResumeEditor();
-          showToast('✅ 简历已成功导入并同步！');
-        }
+        currentResume = normalizeImportedResume(parsed);
+        await storageSet(RESUME_STORAGE_KEY, currentResume);
+        await saveSnapshot(records, currentResume);
+        renderResumeEditor();
+        showToast('✅ 简历已自动转换、导入并同步！');
       } catch (err) {
-        alert('导入失败：不是有效的 JSON 文件');
+        alert(`导入失败：${err.message || '不是有效的 JSON 文件'}`);
       }
     };
     reader.readAsText(file);

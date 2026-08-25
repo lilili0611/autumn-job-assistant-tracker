@@ -594,6 +594,14 @@ h1 {
   width: 100%;
   min-width: 0;
 }
+.kv-row.long-value {
+  align-items: start;
+}
+.kv-row.long-value .kv-val {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.6;
+}
 .kv-del-btn {
   display: grid;
   place-items: center;
