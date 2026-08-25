@@ -100,6 +100,48 @@ async function openOrFocusDashboard(targetHash = '') {
   }
 }
 
+function canInjectAssistant(url) {
+  return /^https?:\/\//i.test(String(url || ''));
+}
+
+async function sendToggleAssistant(tabId) {
+  const response = await chrome.tabs.sendMessage(tabId, { type: 'TOGGLE_ASSISTANT' });
+  if (!response?.ok) throw new Error('助手页面脚本没有响应');
+  return response;
+}
+
+async function recoverAndToggleAssistant(tab) {
+  if (!tab?.id || !canInjectAssistant(tab.url)) {
+    throw new Error('当前页面不支持注入简历助手');
+  }
+
+  try {
+    return await sendToggleAssistant(tab.id);
+  } catch (_) {
+    // 扩展重新加载后，旧脚本的 DOM 可能仍留在页面中，但事件监听已经失效。
+    // 先清理旧容器，再注入当前版本脚本并打开侧栏。
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => document.getElementById('autumn-job-assistant-host')?.remove()
+    });
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ['content.js']
+    });
+    return sendToggleAssistant(tab.id);
+  }
+}
+
+chrome.commands.onCommand.addListener(async (command) => {
+  if (command !== 'toggle-resume-assistant') return;
+  try {
+    const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await recoverAndToggleAssistant(activeTab);
+  } catch (error) {
+    console.warn('无法打开网页简历助手', error);
+  }
+});
+
 // 初始化时检查并写入默认简历（如果尚无配置）
 chrome.runtime.onInstalled.addListener(async (details) => {
   try {

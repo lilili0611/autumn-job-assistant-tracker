@@ -514,7 +514,7 @@
   // ================= 构建 DOM 结构 =================
   const wrapper = document.createElement('div');
   wrapper.innerHTML = `
-    <div id="aja-toggle" title="展开秋招求职助手 (Ctrl+Shift+F)">
+    <div id="aja-toggle" title="展开秋招求职助手">
       <span>📝</span>
       <span>简历助手</span>
     </div>
@@ -524,7 +524,7 @@
         <div class="brand-area">
           <div class="brand-icon">🚀</div>
           <div class="brand-title">秋招求职助手</div>
-          <span class="shortcut-badge">Ctrl+Shift+F</span>
+          <span class="shortcut-badge" id="aja-shortcut-badge"></span>
         </div>
         <button class="close-btn" id="aja-close-btn" title="收起面板">✕</button>
       </div>
@@ -597,6 +597,7 @@
 
   // ================= 获取 DOM 元素 =================
   const toggleBtn = shadow.getElementById('aja-toggle');
+  const shortcutBadge = shadow.getElementById('aja-shortcut-badge');
   const drawer = shadow.getElementById('aja-drawer');
   const closeBtn = shadow.getElementById('aja-close-btn');
   const dragHandle = shadow.getElementById('aja-drag-handle');
@@ -612,6 +613,11 @@
   const resumeListEl = shadow.getElementById('aja-resume-list');
   const openRecordsBtn = shadow.getElementById('aja-open-records-btn');
   const openResumeBtn = shadow.getElementById('aja-open-resume-btn');
+
+  const isMacPlatform = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+  const primaryShortcutLabel = isMacPlatform ? 'Control+F' : 'Ctrl+Shift+F';
+  toggleBtn.title = `展开秋招求职助手 (${primaryShortcutLabel})`;
+  shortcutBadge.textContent = primaryShortcutLabel;
 
   // ================= 渲染简历模块 =================
   function renderResumeSections(resume) {
@@ -795,11 +801,30 @@
   toggleBtn.addEventListener('click', () => toggleDrawer(true));
   closeBtn.addEventListener('click', () => toggleDrawer(false));
 
-  // 快捷键 Ctrl+Shift+F
+  let lastShortcutToggleAt = 0;
+  function toggleDrawerFromShortcut() {
+    const now = Date.now();
+    if (now - lastShortcutToggleAt < 300) return;
+    lastShortcutToggleAt = now;
+    toggleDrawer();
+  }
+
+  // 页面内快捷键：Mac 主快捷键为 Control+F；保留原三键组合为备用。
   document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey && e.shiftKey && (e.key === 'F' || e.key === 'f')) {
+    const isF = e.code === 'KeyF' || e.key.toLowerCase() === 'f';
+    const isMacPrimary = isMacPlatform && e.ctrlKey && !e.metaKey && !e.shiftKey && isF;
+    const isLegacyShortcut = (e.ctrlKey || e.metaKey) && e.shiftKey && isF;
+    if (isMacPrimary || isLegacyShortcut) {
       e.preventDefault();
-      toggleDrawer();
+      toggleDrawerFromShortcut();
+    }
+  });
+
+  // 接收后台全局快捷键指令。后台可在扩展重载后重新注入本脚本，再打开侧栏。
+  chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (request?.type === 'TOGGLE_ASSISTANT') {
+      toggleDrawerFromShortcut();
+      sendResponse({ ok: true, isOpen: !isCollapsed });
     }
   });
 
@@ -980,5 +1005,5 @@
     isDraggingToggle = false;
   });
 
-  console.log('🚀 [秋招求职与简历助手] Shadow DOM 侧边栏已挂载。按 Ctrl+Shift+F 唤起。');
+  console.log(`🚀 [秋招求职与简历助手] Shadow DOM 侧边栏已挂载。按 ${primaryShortcutLabel} 唤起。`);
 })();

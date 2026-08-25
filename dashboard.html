@@ -174,11 +174,14 @@
             <p>在此维护你的个人求职信息，数据将实时同步至网页端侧边栏。支持自定义添加任意字段与多段经历。</p>
           </div>
           <div class="resume-toolbar-right">
-            <button class="btn" id="resumeExportJsonBtn">导出简历 JSON</button>
-            <button class="btn" id="resumeImportJsonBtn">导入简历 JSON</button>
+            <button class="btn" id="resumeExportJsonBtn" title="导出结构化 JSON">导出 JSON</button>
+            <button class="btn" id="resumeExportTxtBtn" title="导出纯文本简历">导出 TXT</button>
+            <button class="btn" id="resumeExportMdBtn" title="导出 Markdown 简历">导出 MD</button>
+            <button class="btn" id="resumeImportJsonBtn">导入简历（JSON/TXT/MD）</button>
             <button class="btn" id="resumeResetSeedBtn">重置为示例</button>
-            <button class="btn btn-primary" id="saveAllResumeBtn">💾 保存并实时同步</button>
-            <input type="file" id="resumeFileInput" accept=".json,application/json" hidden>
+            <span class="resume-save-status is-saved" id="resumeSaveStatus" role="status">已保存</span>
+            <button class="btn btn-primary" id="saveAllResumeBtn">💾 手动保存</button>
+            <input type="file" id="resumeFileInput" accept=".json,.txt,.md,application/json,text/plain,text/markdown" hidden>
           </div>
         </div>
 
