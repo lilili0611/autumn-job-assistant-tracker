@@ -63,9 +63,9 @@
       {
         "单位": "北京字节跳动科技有限公司",
         "岗位": "AI产品经理实习生",
+        "岗位类型": "实习",
         "工作开始时间": "2025-06",
         "工作结束时间": "至今",
-        "岗位类型": "实习",
         "岗位职责": "1. 主导智能广告生成 Agent 方案设计，构建提示词工程与评估指标集；\n2. 协同算法团队完成模型微调与端到端延迟优化，CTR 提升 12.4%；\n3. 撰写多份高保真 PRD 与交互原型，推动敏捷迭代上线。",
         "主要成果": "推动核心方案按计划上线并完成效果验证。"
       }
@@ -73,9 +73,9 @@
     "项目经历": [
       {
         "项目名称": "基于大模型多智能体的自动化仿真与决策工作流平台",
+        "角色": "核心负责人",
         "项目开始时间": "2024-09",
         "项目结束时间": "2025-05",
-        "角色": "核心负责人",
         "项目概述": "面向工业仿真场景，构建大模型多智能体自动化决策工作流平台。",
         "主要工作": "1. 设计认知层-技能层解耦架构，结合拓扑校验与动态 Prompt 编排实现手绘草图到工业仿真的端到端闭环；\n2. 提出基于质心的空间推理机制，弥合自然语言与抽象边界条件之间的语义差距；\n3. 投稿 SCI/EI 顶级期刊一篇 (Under Review)。",
         "项目成果": "完成核心工作流验证并形成可复用的项目方法论。"
@@ -402,17 +402,17 @@
     '实习经历': [
       { key: '单位', label: '单位' },
       { key: '岗位', label: '岗位' },
+      { key: '岗位类型', label: '岗位类型' },
       { key: '工作开始时间', label: '工作开始时间' },
       { key: '工作结束时间', label: '工作结束时间' },
-      { key: '岗位类型', label: '岗位类型' },
       { key: '岗位职责', label: '岗位职责', textarea: true },
       { key: '主要成果', label: '主要成果', textarea: true }
     ],
     '项目经历': [
       { key: '项目名称', label: '项目名称' },
+      { key: '角色', label: '角色' },
       { key: '项目开始时间', label: '项目开始时间' },
       { key: '项目结束时间', label: '项目结束时间' },
-      { key: '角色', label: '角色' },
       { key: '项目概述', label: '项目概述', textarea: true },
       { key: '主要工作', label: '主要工作', textarea: true },
       { key: '项目成果', label: '项目成果', textarea: true }
@@ -449,18 +449,18 @@
       return nonEmptyObject([
         ['单位', source['单位'] || source.company],
         ['岗位', source['岗位'] || source.title],
+        ['岗位类型', source['岗位类型'] || source['类型'] || source.employment_type],
         ['工作开始时间', source['工作开始时间'] || source['开始时间'] || source['开始'] || source.start],
         ['工作结束时间', source['工作结束时间'] || source['结束时间'] || source['结束'] || source.end],
-        ['岗位类型', source['岗位类型'] || source['类型'] || source.employment_type],
-        ['岗位职责', source['岗位职责'] || source['工作概述'] || source.responsibilities || source.summary],
-        ['主要成果', source['主要成果'] || source['项目成果'] || source.achievements || source.project_results]
+        ['岗位职责', source['岗位职责'] || source['工作职责'] || source['工作概述'] || source.responsibilities || source.summary],
+        ['主要成果', source['主要成果'] || source['工作成果'] || source['项目成果'] || source.achievements || source.project_results]
       ]);
     }
     return nonEmptyObject([
       ['项目名称', source['项目名称'] || source.name || source._rowName],
+      ['角色', source['角色'] || source.role],
       ['项目开始时间', source['项目开始时间'] || source['开始时间'] || source['开始'] || source.start],
       ['项目结束时间', source['项目结束时间'] || source['结束时间'] || source['结束'] || source.end],
-      ['角色', source['角色'] || source.role],
       ['项目概述', source['项目概述'] || source.summary],
       ['主要工作', source['主要工作'] || source.responsibilities],
       ['项目成果', source['项目成果'] || source.results]
@@ -518,18 +518,18 @@
     const internships = experienceItems.map(item => nonEmptyObject([
       ['单位', item.company],
       ['岗位', item.title],
+      ['岗位类型', item.employment_type],
       ['工作开始时间', item.start],
       ['工作结束时间', item.end],
-      ['岗位类型', item.employment_type],
       ['岗位职责', [textValue(item.project), textValue(item.summary), textValue(item.responsibilities)].filter(Boolean).join('\n\n')],
       ['主要成果', [textValue(item.achievements), textValue(item.project_results)].filter(Boolean).join('\n\n')]
     ]));
 
     const projects = (Array.isArray(candidate.independent_projects) ? candidate.independent_projects : []).map(item => nonEmptyObject([
       ['项目名称', item.name],
+      ['角色', item.role],
       ['项目开始时间', item.start],
       ['项目结束时间', item.end],
-      ['角色', item.role],
       ['项目概述', [textValue(item.mode), textValue(item.summary)].filter(Boolean).join('\n')],
       ['主要工作', textValue(item.responsibilities)],
       ['项目成果', textValue(item.results)]

@@ -59,9 +59,9 @@
       {
         "单位": "北京字节跳动科技有限公司",
         "岗位": "AI产品经理实习生",
+        "岗位类型": "实习",
         "工作开始时间": "2025-06",
         "工作结束时间": "至今",
-        "岗位类型": "实习",
         "岗位职责": "1. 主导智能广告生成 Agent 方案设计；\n2. 协同算法团队完成模型微调，CTR 提升 12.4%；\n3. 撰写多份高保真 PRD 与交互原型。",
         "主要成果": "推动核心方案按计划上线并完成效果验证。"
       }
@@ -69,9 +69,9 @@
     "项目经历": [
       {
         "项目名称": "基于大模型多智能体的自动化仿真与决策工作流平台",
+        "角色": "核心负责人",
         "项目开始时间": "2024-09",
         "项目结束时间": "2025-05",
-        "角色": "核心负责人",
         "项目概述": "面向工业仿真场景，构建大模型多智能体自动化决策工作流平台。",
         "主要工作": "设计认知层-技能层解耦架构，结合动态 Prompt 编排实现端到端自动化测试。",
         "项目成果": "完成核心工作流验证并形成可复用的项目方法论。"
@@ -621,6 +621,53 @@
   shortcutBadge.textContent = primaryShortcutLabel;
 
   // ================= 渲染简历模块 =================
+  const SIDEBAR_FIXED_FIELD_ORDER = {
+    '实习经历': [
+      { label: '单位', aliases: ['单位', 'company'] },
+      { label: '岗位', aliases: ['岗位', 'title'] },
+      { label: '岗位类型', aliases: ['岗位类型', '类型', 'employment_type'] },
+      { label: '工作开始时间', aliases: ['工作开始时间', '开始时间', '开始', 'start'] },
+      { label: '工作结束时间', aliases: ['工作结束时间', '结束时间', '结束', 'end'] },
+      { label: '岗位职责', aliases: ['岗位职责', '工作职责', '工作概述', 'responsibilities', 'summary'] },
+      { label: '主要成果', aliases: ['主要成果', '工作成果', '项目成果', 'achievements', 'project_results'] }
+    ],
+    '项目经历': [
+      { label: '项目名称', aliases: ['项目名称', 'name', '_rowName'] },
+      { label: '角色', aliases: ['角色', 'role'] },
+      { label: '项目开始时间', aliases: ['项目开始时间', '开始时间', '开始', 'start'] },
+      { label: '项目结束时间', aliases: ['项目结束时间', '结束时间', '结束', 'end'] },
+      { label: '项目概述', aliases: ['项目概述', 'summary'] },
+      { label: '主要工作', aliases: ['主要工作', 'responsibilities'] },
+      { label: '项目成果', aliases: ['项目成果', 'results'] }
+    ]
+  };
+
+  function sidebarTextValue(value) {
+    if (value === undefined || value === null) return '';
+    if (Array.isArray(value)) return value.map(sidebarTextValue).filter(Boolean).join('\n');
+    if (typeof value === 'object') {
+      return Object.entries(value)
+        .filter(([key]) => key !== 'index')
+        .map(([, item]) => sidebarTextValue(item))
+        .filter(Boolean)
+        .join('\n');
+    }
+    return String(value).trim();
+  }
+
+  function orderedSidebarEntries(sectionName, item) {
+    const schema = SIDEBAR_FIXED_FIELD_ORDER[sectionName];
+    if (!schema) return Object.entries(item);
+    return schema.flatMap(field => {
+      const alias = field.aliases.find(key => Object.prototype.hasOwnProperty.call(item, key) && sidebarTextValue(item[key]));
+      return alias ? [[field.label, item[alias]]] : [];
+    });
+  }
+
+  function escapeSidebarHtml(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
   function renderResumeSections(resume) {
     if (!resume || typeof resume !== 'object') return;
     let html = '';
@@ -646,13 +693,14 @@
           if (item._rowName) {
             html += `<div class="exp-row-title">👉 ${item._rowName}</div>`;
           }
-          for (const [k, v] of Object.entries(item)) {
+          for (const [k, v] of orderedSidebarEntries(sectionName, item)) {
             if (k.startsWith('_') || v === undefined || v === null || v === '') continue;
-            const strVal = String(v);
+            const strVal = sidebarTextValue(v);
+            if (!strVal) continue;
             html += `
-              <button class="field-btn" data-val="${encodeURIComponent(strVal)}" title="${k}: ${strVal.replace(/"/g, '&quot;')}">
-                <span class="field-key">${k}</span>
-                <span class="field-val">${strVal}</span>
+              <button class="field-btn" data-val="${encodeURIComponent(strVal)}" title="${escapeSidebarHtml(k)}: ${escapeSidebarHtml(strVal)}">
+                <span class="field-key">${escapeSidebarHtml(k)}</span>
+                <span class="field-val">${escapeSidebarHtml(strVal)}</span>
               </button>
             `;
           }
@@ -663,11 +711,12 @@
         html += `<div class="exp-row">`;
         for (const [k, v] of Object.entries(sectionData)) {
           if (v === undefined || v === null || v === '') continue;
-          const strVal = String(v);
+          const strVal = sidebarTextValue(v);
+          if (!strVal) continue;
           html += `
-            <button class="field-btn" data-val="${encodeURIComponent(strVal)}" title="${k}: ${strVal.replace(/"/g, '&quot;')}">
-              <span class="field-key">${k}</span>
-              <span class="field-val">${strVal}</span>
+            <button class="field-btn" data-val="${encodeURIComponent(strVal)}" title="${escapeSidebarHtml(k)}: ${escapeSidebarHtml(strVal)}">
+              <span class="field-key">${escapeSidebarHtml(k)}</span>
+              <span class="field-val">${escapeSidebarHtml(strVal)}</span>
             </button>
           `;
         }
