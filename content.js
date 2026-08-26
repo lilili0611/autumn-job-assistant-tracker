@@ -567,7 +567,7 @@
               </div>
             </div>
             <div class="form-group">
-              <label>投递日期</label>
+              <label>校招启动日期</label>
               <input type="date" id="cap-date">
             </div>
             <div class="form-actions">

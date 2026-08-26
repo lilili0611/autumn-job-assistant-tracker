@@ -266,7 +266,7 @@
     position: ['position', 'positionName', 'position_name', 'job', 'jobTitle', 'job_title', 'role', '岗位', '岗位名称', '投递岗位', '职位', '职位名称'],
     applicationUrl: ['applicationUrl', 'application_url', 'jobUrl', 'job_url', 'recruitmentUrl', 'recruitment_url', 'applyUrl', 'apply_url', 'campusSite', 'campus_site', 'url', 'link', '招聘链接', '网申链接', '招聘原链接', '网申原链接', '招聘/网申原链接', '原链接'],
     city: ['city', 'location', 'baseLocations', 'base_locations', '城市', '工作城市', '工作地点', '地点'],
-    applicationDate: ['applicationDate', 'application_date', 'appliedAt', 'applied_at', 'applyStartDate', 'apply_start_date', 'date', '投递日期', '申请日期', '网申日期', '网申开始时间'],
+    applicationDate: ['applicationDate', 'application_date', 'appliedAt', 'applied_at', 'applyStartDate', 'apply_start_date', 'date', '校招启动日期', '投递日期', '申请日期', '网申日期', '网申开始时间'],
     stage: ['stage', 'status', 'currentStage', 'current_stage', 'statusAsOfToday', 'status_as_of_today', '阶段', '当前阶段', '投递状态'],
     scheduleAt: ['scheduleAt', 'schedule_at', 'interviewAt', 'interview_at', '日程时间', '面试时间'],
     recentSchedule: ['recentSchedule', 'recent_schedule', 'schedule', '最近安排', '日程内容'],
