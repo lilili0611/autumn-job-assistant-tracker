@@ -264,10 +264,10 @@
   const RECORD_IMPORT_ALIASES = {
     company: ['company', 'companyName', 'company_name', '公司', '公司名称', '企业', '企业名称', '单位'],
     position: ['position', 'positionName', 'position_name', 'job', 'jobTitle', 'job_title', 'role', '岗位', '岗位名称', '投递岗位', '职位', '职位名称'],
-    applicationUrl: ['applicationUrl', 'application_url', 'jobUrl', 'job_url', 'recruitmentUrl', 'recruitment_url', 'applyUrl', 'apply_url', 'url', 'link', '招聘链接', '网申链接', '招聘原链接', '网申原链接', '招聘/网申原链接', '原链接'],
-    city: ['city', 'location', '城市', '工作城市', '工作地点', '地点'],
-    applicationDate: ['applicationDate', 'application_date', 'appliedAt', 'applied_at', 'date', '投递日期', '申请日期', '网申日期'],
-    stage: ['stage', 'status', 'currentStage', 'current_stage', '阶段', '当前阶段', '投递状态'],
+    applicationUrl: ['applicationUrl', 'application_url', 'jobUrl', 'job_url', 'recruitmentUrl', 'recruitment_url', 'applyUrl', 'apply_url', 'campusSite', 'campus_site', 'url', 'link', '招聘链接', '网申链接', '招聘原链接', '网申原链接', '招聘/网申原链接', '原链接'],
+    city: ['city', 'location', 'baseLocations', 'base_locations', '城市', '工作城市', '工作地点', '地点'],
+    applicationDate: ['applicationDate', 'application_date', 'appliedAt', 'applied_at', 'applyStartDate', 'apply_start_date', 'date', '投递日期', '申请日期', '网申日期', '网申开始时间'],
+    stage: ['stage', 'status', 'currentStage', 'current_stage', 'statusAsOfToday', 'status_as_of_today', '阶段', '当前阶段', '投递状态'],
     scheduleAt: ['scheduleAt', 'schedule_at', 'interviewAt', 'interview_at', '日程时间', '面试时间'],
     recentSchedule: ['recentSchedule', 'recent_schedule', 'schedule', '最近安排', '日程内容'],
     nextAction: ['nextAction', 'next_action', 'notes', 'memo', '下一步行动', '备注']
@@ -283,8 +283,12 @@
     const normalizedAliases = aliases.map(normalizeImportKey);
     for (const source of sources) {
       for (const [key, value] of Object.entries(source)) {
-        if (value === undefined || value === null || typeof value === 'object' || String(value).trim() === '') continue;
-        if (normalizedAliases.includes(normalizeImportKey(key))) return String(value).trim();
+        if (value === undefined || value === null || (typeof value === 'object' && !Array.isArray(value))) continue;
+        const text = Array.isArray(value)
+          ? value.filter(item => ['string', 'number'].includes(typeof item)).map(String).map(item => item.trim()).filter(Boolean).join('、')
+          : String(value).trim();
+        if (!text) continue;
+        if (normalizedAliases.includes(normalizeImportKey(key))) return text;
       }
     }
     return '';
@@ -304,13 +308,17 @@
   function normalizeImportedJobRecord(rawRecord) {
     if (!rawRecord || typeof rawRecord !== 'object' || Array.isArray(rawRecord)) return null;
     const company = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.company);
-    const position = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.position);
+    const applicationUrl = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.applicationUrl);
+    const rawApplicationDate = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.applicationDate);
+    const isCampusListing = Boolean(firstImportedValue(rawRecord, ['campusSite', 'campus_site']));
+    const year = rawApplicationDate.match(/20\d{2}/)?.[0] || new Date().getFullYear();
+    const position = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.position)
+      || (isCampusListing ? `${year} 校园招聘（待选岗位）` : '');
     if (!company || !position) return null;
 
     const imported = { company, position };
-    const applicationUrl = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.applicationUrl);
     const city = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.city);
-    const applicationDate = normalizeImportedDate(firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.applicationDate));
+    const applicationDate = normalizeImportedDate(rawApplicationDate);
     const stage = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.stage);
     const scheduleAt = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.scheduleAt);
     const recentSchedule = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.recentSchedule);
@@ -320,6 +328,8 @@
     if (city) imported.city = city;
     if (applicationDate) imported.applicationDate = applicationDate;
     if (STAGES.includes(stage)) imported.stage = stage;
+    else if (isCampusListing && /关闭|结束|截止/.test(stage)) imported.stage = '已结束';
+    else if (isCampusListing) imported.stage = '待投递';
     if (scheduleAt) imported.scheduleAt = scheduleAt;
     if (recentSchedule) imported.recentSchedule = recentSchedule;
     if (nextAction) imported.nextAction = nextAction;
@@ -329,12 +339,12 @@
   function extractImportedRecordList(parsed) {
     if (Array.isArray(parsed)) return parsed;
     if (!parsed || typeof parsed !== 'object') return [];
-    for (const key of ['records', 'applications', 'jobs', 'items']) {
+    for (const key of ['records', 'applications', 'jobs', 'items', 'companies']) {
       if (Array.isArray(parsed[key])) return parsed[key];
     }
     if (Array.isArray(parsed.data)) return parsed.data;
     if (parsed.data && typeof parsed.data === 'object') {
-      for (const key of ['records', 'applications', 'jobs', 'items']) {
+      for (const key of ['records', 'applications', 'jobs', 'items', 'companies']) {
         if (Array.isArray(parsed.data[key])) return parsed.data[key];
       }
     }
