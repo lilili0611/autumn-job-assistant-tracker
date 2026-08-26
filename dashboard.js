@@ -261,6 +261,154 @@
     if (msg) showToast(msg);
   }
 
+  const RECORD_IMPORT_ALIASES = {
+    company: ['company', 'companyName', 'company_name', '公司', '公司名称', '企业', '企业名称', '单位'],
+    position: ['position', 'positionName', 'position_name', 'job', 'jobTitle', 'job_title', 'role', '岗位', '岗位名称', '投递岗位', '职位', '职位名称'],
+    applicationUrl: ['applicationUrl', 'application_url', 'jobUrl', 'job_url', 'recruitmentUrl', 'recruitment_url', 'applyUrl', 'apply_url', 'url', 'link', '招聘链接', '网申链接', '招聘原链接', '网申原链接', '招聘/网申原链接', '原链接'],
+    city: ['city', 'location', '城市', '工作城市', '工作地点', '地点'],
+    applicationDate: ['applicationDate', 'application_date', 'appliedAt', 'applied_at', 'date', '投递日期', '申请日期', '网申日期'],
+    stage: ['stage', 'status', 'currentStage', 'current_stage', '阶段', '当前阶段', '投递状态'],
+    scheduleAt: ['scheduleAt', 'schedule_at', 'interviewAt', 'interview_at', '日程时间', '面试时间'],
+    recentSchedule: ['recentSchedule', 'recent_schedule', 'schedule', '最近安排', '日程内容'],
+    nextAction: ['nextAction', 'next_action', 'notes', 'memo', '下一步行动', '备注']
+  };
+
+  function normalizeImportKey(key) {
+    return String(key || '').toLowerCase().replace(/[\s_\-\/\\（）()【】\[\]：:]+/g, '');
+  }
+
+  function firstImportedValue(record, aliases) {
+    const sources = [record, record?.job, record?.application, record?.jobInfo, record?.positionInfo]
+      .filter(source => source && typeof source === 'object' && !Array.isArray(source));
+    const normalizedAliases = aliases.map(normalizeImportKey);
+    for (const source of sources) {
+      for (const [key, value] of Object.entries(source)) {
+        if (value === undefined || value === null || typeof value === 'object' || String(value).trim() === '') continue;
+        if (normalizedAliases.includes(normalizeImportKey(key))) return String(value).trim();
+      }
+    }
+    return '';
+  }
+
+  function normalizeImportedDate(value) {
+    const text = String(value || '').trim();
+    if (!text) return '';
+    const direct = text.match(/^(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
+    if (direct) {
+      return `${direct[1]}-${String(Number(direct[2])).padStart(2, '0')}-${String(Number(direct[3])).padStart(2, '0')}`;
+    }
+    const parsed = new Date(text);
+    return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
+  }
+
+  function normalizeImportedJobRecord(rawRecord) {
+    if (!rawRecord || typeof rawRecord !== 'object' || Array.isArray(rawRecord)) return null;
+    const company = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.company);
+    const position = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.position);
+    if (!company || !position) return null;
+
+    const imported = { company, position };
+    const applicationUrl = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.applicationUrl);
+    const city = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.city);
+    const applicationDate = normalizeImportedDate(firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.applicationDate));
+    const stage = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.stage);
+    const scheduleAt = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.scheduleAt);
+    const recentSchedule = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.recentSchedule);
+    const nextAction = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.nextAction);
+
+    if (applicationUrl) imported.applicationUrl = /^www\./i.test(applicationUrl) ? `https://${applicationUrl}` : applicationUrl;
+    if (city) imported.city = city;
+    if (applicationDate) imported.applicationDate = applicationDate;
+    if (STAGES.includes(stage)) imported.stage = stage;
+    if (scheduleAt) imported.scheduleAt = scheduleAt;
+    if (recentSchedule) imported.recentSchedule = recentSchedule;
+    if (nextAction) imported.nextAction = nextAction;
+    return imported;
+  }
+
+  function extractImportedRecordList(parsed) {
+    if (Array.isArray(parsed)) return parsed;
+    if (!parsed || typeof parsed !== 'object') return [];
+    for (const key of ['records', 'applications', 'jobs', 'items']) {
+      if (Array.isArray(parsed[key])) return parsed[key];
+    }
+    if (Array.isArray(parsed.data)) return parsed.data;
+    if (parsed.data && typeof parsed.data === 'object') {
+      for (const key of ['records', 'applications', 'jobs', 'items']) {
+        if (Array.isArray(parsed.data[key])) return parsed.data[key];
+      }
+    }
+    return [parsed];
+  }
+
+  function findMatchingRecordIndex(imported) {
+    const normalizedUrl = String(imported.applicationUrl || '').trim().replace(/\/$/, '').toLowerCase();
+    if (normalizedUrl) {
+      const urlIndex = records.findIndex(record => String(record.applicationUrl || record.url || '').trim().replace(/\/$/, '').toLowerCase() === normalizedUrl);
+      if (urlIndex !== -1) return urlIndex;
+    }
+    const company = imported.company.trim().toLowerCase();
+    const position = imported.position.trim().toLowerCase();
+    return records.findIndex(record => {
+      const sameJob = String(record.company || '').trim().toLowerCase() === company
+        && String(record.position || '').trim().toLowerCase() === position;
+      if (!sameJob) return false;
+      const existingUrl = String(record.applicationUrl || record.url || '').trim();
+      return !normalizedUrl || !existingUrl;
+    });
+  }
+
+  $('#importRecordsJsonBtn').addEventListener('click', () => $('#recordsJsonFileInput').click());
+  $('#recordsJsonFileInput').addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (loadEvent) => {
+      try {
+        const parsed = JSON.parse(String(loadEvent.target.result || '').replace(/^\uFEFF/, ''));
+        const candidates = extractImportedRecordList(parsed);
+        if (candidates.length === 0) throw new Error('JSON 中没有找到投递记录');
+
+        let added = 0;
+        let updated = 0;
+        let skipped = 0;
+        candidates.forEach(candidate => {
+          const imported = normalizeImportedJobRecord(candidate);
+          if (!imported) {
+            skipped += 1;
+            return;
+          }
+          const matchIndex = findMatchingRecordIndex(imported);
+          if (matchIndex >= 0) {
+            records[matchIndex] = { ...records[matchIndex], ...imported, updatedAt: Date.now() };
+            updated += 1;
+          } else {
+            records.unshift({
+              id: cryptoId(),
+              city: '',
+              applicationDate: new Date().toISOString().slice(0, 10),
+              stage: '已投递',
+              applicationUrl: '',
+              scheduleAt: '',
+              recentSchedule: '',
+              nextAction: '',
+              ...imported,
+              updatedAt: Date.now()
+            });
+            added += 1;
+          }
+        });
+
+        if (added + updated === 0) throw new Error('没有可导入的记录，请确认每条数据包含公司名称和投递岗位');
+        await saveRecords(`✅ JSON 导入完成：新增 ${added} 条，更新 ${updated} 条${skipped ? `，跳过 ${skipped} 条` : ''}`);
+      } catch (error) {
+        alert(`导入投递 JSON 失败：${error.message || '文件格式无效'}`);
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  });
+
   function renderRecords() {
     const searchVal = $('#searchInput').value.trim().toLowerCase();
     const stageVal = $('#stageFilter').value;
@@ -1184,16 +1332,6 @@
   $('#resumeExportJsonBtn').addEventListener('click', () => {
     downloadResumeFile(JSON.stringify(collectResumeEditorData(), null, 2), 'json', 'application/json');
     showToast('简历 JSON 已导出');
-  });
-
-  $('#resumeExportTxtBtn').addEventListener('click', () => {
-    downloadResumeFile(resumeToPlainText(collectResumeEditorData()), 'txt', 'text/plain');
-    showToast('简历 TXT 已导出');
-  });
-
-  $('#resumeExportMdBtn').addEventListener('click', () => {
-    downloadResumeFile(resumeToMarkdown(collectResumeEditorData()), 'md', 'text/markdown');
-    showToast('简历 Markdown 已导出');
   });
 
   // 导入 JSON、TXT 或 Markdown 简历

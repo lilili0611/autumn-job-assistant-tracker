@@ -53,8 +53,10 @@
         </div>
         <div class="top-actions" id="topActionsContainer">
           <button class="btn" id="openOcrModalBtn"><span class="icon">🖼️</span>截图识别</button>
+          <button class="btn" id="importRecordsJsonBtn"><span class="icon">📥</span>导入投递 JSON</button>
           <button class="btn" id="exportDataBtn"><span class="icon">📤</span>导出备份</button>
           <button class="btn btn-primary" id="addRecordBtn"><span class="icon">+</span>新增投递</button>
+          <input type="file" id="recordsJsonFileInput" accept=".json,application/json" hidden>
         </div>
       </header>
 
@@ -175,8 +177,6 @@
           </div>
           <div class="resume-toolbar-right">
             <button class="btn" id="resumeExportJsonBtn" title="导出结构化 JSON">导出 JSON</button>
-            <button class="btn" id="resumeExportTxtBtn" title="导出纯文本简历">导出 TXT</button>
-            <button class="btn" id="resumeExportMdBtn" title="导出 Markdown 简历">导出 MD</button>
             <button class="btn" id="resumeImportJsonBtn">导入简历（JSON/TXT/MD）</button>
             <button class="btn" id="resumeResetSeedBtn">重置为示例</button>
             <span class="resume-save-status is-saved" id="resumeSaveStatus" role="status">已保存</span>
