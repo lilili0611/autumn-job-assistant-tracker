@@ -31,6 +31,9 @@
       "紧急联系人": "李华 (13900139000)",
       "自我评价": "具备扎实的AI技术认知与产品化落地经验，自驱力强，跨部门沟通流畅。"
     },
+    "个人优势": {
+      "个人优势": "具备产品规划、跨团队协作与复杂项目落地能力，善于将技术能力转化为可验证的业务价值。"
+    },
     "教育经历": [
       {
         "_rowName": "硕士",
@@ -54,23 +57,24 @@
     ],
     "实习经历": [
       {
-        "_rowName": "字节跳动",
         "单位": "北京字节跳动科技有限公司",
-        "部门": "商业化产品部",
         "岗位": "AI产品经理实习生",
-        "开始": "2025-06",
-        "结束": "至今",
-        "岗位职责": "1. 主导智能广告生成 Agent 方案设计；\n2. 协同算法团队完成模型微调，CTR 提升 12.4%；\n3. 撰写多份高保真 PRD 与交互原型。"
+        "岗位类型": "实习",
+        "工作开始时间": "2025-06",
+        "工作结束时间": "至今",
+        "岗位职责": "1. 主导智能广告生成 Agent 方案设计；\n2. 协同算法团队完成模型微调，CTR 提升 12.4%；\n3. 撰写多份高保真 PRD 与交互原型。",
+        "主要成果": "推动核心方案按计划上线并完成效果验证。"
       }
     ],
     "项目经历": [
       {
-        "_rowName": "LLM Agent 平台",
         "项目名称": "基于大模型多智能体的自动化仿真与决策工作流平台",
         "角色": "核心负责人",
-        "开始": "2024-09",
-        "结束": "2025-05",
-        "主要工作": "设计认知层-技能层解耦架构，结合动态 Prompt 编排实现端到端自动化测试。"
+        "项目开始时间": "2024-09",
+        "项目结束时间": "2025-05",
+        "项目概述": "面向工业仿真场景，构建大模型多智能体自动化决策工作流平台。",
+        "主要工作": "设计认知层-技能层解耦架构，结合动态 Prompt 编排实现端到端自动化测试。",
+        "项目成果": "完成核心工作流验证并形成可复用的项目方法论。"
       }
     ],
     "竞赛与技能": {
@@ -511,7 +515,7 @@
   // ================= 构建 DOM 结构 =================
   const wrapper = document.createElement('div');
   wrapper.innerHTML = `
-    <div id="aja-toggle" title="展开秋招求职助手 (Ctrl+Shift+F)">
+    <div id="aja-toggle" title="展开秋招求职助手">
       <span>📝</span>
       <span>简历助手</span>
     </div>
@@ -521,7 +525,7 @@
         <div class="brand-area">
           <div class="brand-icon">🚀</div>
           <div class="brand-title">秋招求职助手</div>
-          <span class="shortcut-badge">Ctrl+Shift+F</span>
+          <span class="shortcut-badge" id="aja-shortcut-badge"></span>
         </div>
         <button class="close-btn" id="aja-close-btn" title="收起面板">✕</button>
       </div>
@@ -563,7 +567,7 @@
               </div>
             </div>
             <div class="form-group">
-              <label>投递日期</label>
+              <label>校招启动日期</label>
               <input type="date" id="cap-date">
             </div>
             <div class="form-actions">
@@ -594,6 +598,7 @@
 
   // ================= 获取 DOM 元素 =================
   const toggleBtn = shadow.getElementById('aja-toggle');
+  const shortcutBadge = shadow.getElementById('aja-shortcut-badge');
   const drawer = shadow.getElementById('aja-drawer');
   const closeBtn = shadow.getElementById('aja-close-btn');
   const dragHandle = shadow.getElementById('aja-drag-handle');
@@ -610,7 +615,59 @@
   const openRecordsBtn = shadow.getElementById('aja-open-records-btn');
   const openResumeBtn = shadow.getElementById('aja-open-resume-btn');
 
+  const isMacPlatform = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+  const primaryShortcutLabel = isMacPlatform ? 'Control+F' : 'Ctrl+Shift+F';
+  toggleBtn.title = `展开秋招求职助手 (${primaryShortcutLabel})`;
+  shortcutBadge.textContent = primaryShortcutLabel;
+
   // ================= 渲染简历模块 =================
+  const SIDEBAR_FIXED_FIELD_ORDER = {
+    '实习经历': [
+      { label: '单位', aliases: ['单位', 'company'] },
+      { label: '岗位', aliases: ['岗位', 'title'] },
+      { label: '岗位类型', aliases: ['岗位类型', '类型', 'employment_type'] },
+      { label: '工作开始时间', aliases: ['工作开始时间', '开始时间', '开始', 'start'] },
+      { label: '工作结束时间', aliases: ['工作结束时间', '结束时间', '结束', 'end'] },
+      { label: '岗位职责', aliases: ['岗位职责', '工作职责', '工作概述', 'responsibilities', 'summary'] },
+      { label: '主要成果', aliases: ['主要成果', '工作成果', '项目成果', 'achievements', 'project_results'] }
+    ],
+    '项目经历': [
+      { label: '项目名称', aliases: ['项目名称', 'name', '_rowName'] },
+      { label: '角色', aliases: ['角色', 'role'] },
+      { label: '项目开始时间', aliases: ['项目开始时间', '开始时间', '开始', 'start'] },
+      { label: '项目结束时间', aliases: ['项目结束时间', '结束时间', '结束', 'end'] },
+      { label: '项目概述', aliases: ['项目概述', 'summary'] },
+      { label: '主要工作', aliases: ['主要工作', 'responsibilities'] },
+      { label: '项目成果', aliases: ['项目成果', 'results'] }
+    ]
+  };
+
+  function sidebarTextValue(value) {
+    if (value === undefined || value === null) return '';
+    if (Array.isArray(value)) return value.map(sidebarTextValue).filter(Boolean).join('\n');
+    if (typeof value === 'object') {
+      return Object.entries(value)
+        .filter(([key]) => key !== 'index')
+        .map(([, item]) => sidebarTextValue(item))
+        .filter(Boolean)
+        .join('\n');
+    }
+    return String(value).trim();
+  }
+
+  function orderedSidebarEntries(sectionName, item) {
+    const schema = SIDEBAR_FIXED_FIELD_ORDER[sectionName];
+    if (!schema) return Object.entries(item);
+    return schema.flatMap(field => {
+      const alias = field.aliases.find(key => Object.prototype.hasOwnProperty.call(item, key) && sidebarTextValue(item[key]));
+      return alias ? [[field.label, item[alias]]] : [];
+    });
+  }
+
+  function escapeSidebarHtml(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
   function renderResumeSections(resume) {
     if (!resume || typeof resume !== 'object') return;
     let html = '';
@@ -636,13 +693,14 @@
           if (item._rowName) {
             html += `<div class="exp-row-title">👉 ${item._rowName}</div>`;
           }
-          for (const [k, v] of Object.entries(item)) {
+          for (const [k, v] of orderedSidebarEntries(sectionName, item)) {
             if (k.startsWith('_') || v === undefined || v === null || v === '') continue;
-            const strVal = String(v);
+            const strVal = sidebarTextValue(v);
+            if (!strVal) continue;
             html += `
-              <button class="field-btn" data-val="${encodeURIComponent(strVal)}" title="${k}: ${strVal.replace(/"/g, '&quot;')}">
-                <span class="field-key">${k}</span>
-                <span class="field-val">${strVal}</span>
+              <button class="field-btn" data-val="${encodeURIComponent(strVal)}" title="${escapeSidebarHtml(k)}: ${escapeSidebarHtml(strVal)}">
+                <span class="field-key">${escapeSidebarHtml(k)}</span>
+                <span class="field-val">${escapeSidebarHtml(strVal)}</span>
               </button>
             `;
           }
@@ -653,11 +711,12 @@
         html += `<div class="exp-row">`;
         for (const [k, v] of Object.entries(sectionData)) {
           if (v === undefined || v === null || v === '') continue;
-          const strVal = String(v);
+          const strVal = sidebarTextValue(v);
+          if (!strVal) continue;
           html += `
-            <button class="field-btn" data-val="${encodeURIComponent(strVal)}" title="${k}: ${strVal.replace(/"/g, '&quot;')}">
-              <span class="field-key">${k}</span>
-              <span class="field-val">${strVal}</span>
+            <button class="field-btn" data-val="${encodeURIComponent(strVal)}" title="${escapeSidebarHtml(k)}: ${escapeSidebarHtml(strVal)}">
+              <span class="field-key">${escapeSidebarHtml(k)}</span>
+              <span class="field-val">${escapeSidebarHtml(strVal)}</span>
             </button>
           `;
         }
@@ -792,11 +851,30 @@
   toggleBtn.addEventListener('click', () => toggleDrawer(true));
   closeBtn.addEventListener('click', () => toggleDrawer(false));
 
-  // 快捷键 Ctrl+Shift+F
+  let lastShortcutToggleAt = 0;
+  function toggleDrawerFromShortcut() {
+    const now = Date.now();
+    if (now - lastShortcutToggleAt < 300) return;
+    lastShortcutToggleAt = now;
+    toggleDrawer();
+  }
+
+  // 页面内快捷键：Mac 主快捷键为 Control+F；保留原三键组合为备用。
   document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey && e.shiftKey && (e.key === 'F' || e.key === 'f')) {
+    const isF = e.code === 'KeyF' || e.key.toLowerCase() === 'f';
+    const isMacPrimary = isMacPlatform && e.ctrlKey && !e.metaKey && !e.shiftKey && isF;
+    const isLegacyShortcut = (e.ctrlKey || e.metaKey) && e.shiftKey && isF;
+    if (isMacPrimary || isLegacyShortcut) {
       e.preventDefault();
-      toggleDrawer();
+      toggleDrawerFromShortcut();
+    }
+  });
+
+  // 接收后台全局快捷键指令。后台可在扩展重载后重新注入本脚本，再打开侧栏。
+  chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (request?.type === 'TOGGLE_ASSISTANT') {
+      toggleDrawerFromShortcut();
+      sendResponse({ ok: true, isOpen: !isCollapsed });
     }
   });
 
@@ -977,5 +1055,5 @@
     isDraggingToggle = false;
   });
 
-  console.log('🚀 [秋招求职与简历助手] Shadow DOM 侧边栏已挂载。按 Ctrl+Shift+F 唤起。');
+  console.log(`🚀 [秋招求职与简历助手] Shadow DOM 侧边栏已挂载。按 ${primaryShortcutLabel} 唤起。`);
 })();

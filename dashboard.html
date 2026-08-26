@@ -36,7 +36,7 @@
 
       <div class="sidebar-footer">
         <strong>💡 提示</strong>
-        <p>在任意招聘网站按 <code>Ctrl+Shift+F</code> 可随时唤起侧边栏辅助填报与一键收录。</p>
+        <p>在任意招聘网站，苹果电脑按 <code>Control+F</code>，Windows 按 <code>Ctrl+Shift+F</code>，可随时唤起侧边栏辅助填报与一键收录。</p>
       </div>
     </aside>
 
@@ -53,8 +53,10 @@
         </div>
         <div class="top-actions" id="topActionsContainer">
           <button class="btn" id="openOcrModalBtn"><span class="icon">🖼️</span>截图识别</button>
+          <button class="btn" id="importRecordsJsonBtn"><span class="icon">📥</span>导入投递 JSON</button>
           <button class="btn" id="exportDataBtn"><span class="icon">📤</span>导出备份</button>
           <button class="btn btn-primary" id="addRecordBtn"><span class="icon">+</span>新增投递</button>
+          <input type="file" id="recordsJsonFileInput" accept=".json,application/json" hidden>
         </div>
       </header>
 
@@ -71,7 +73,7 @@
           </div>
           <div class="stat-card">
             <div class="stat-top">
-              <span>今日投递/更新</span>
+              <span>今日启动/更新</span>
               <div class="stat-icon">⚡</div>
             </div>
             <div class="stat-number" id="todayCount">0</div>
@@ -124,8 +126,8 @@
               </select>
               <select id="sortSelect" class="select-control">
                 <option value="updatedAt_desc">最近更新优先</option>
-                <option value="applicationDate_desc">投递日期降序</option>
-                <option value="applicationDate_asc">投递日期升序</option>
+                <option value="applicationDate_desc">校招启动日期降序</option>
+                <option value="applicationDate_asc">校招启动日期升序</option>
                 <option value="company_asc">公司名称 (A-Z)</option>
               </select>
             </div>
@@ -138,7 +140,7 @@
                     <tr>
                       <th>公司与岗位</th>
                       <th>城市</th>
-                      <th>投递日期</th>
+                      <th>校招启动日期</th>
                       <th>当前阶段</th>
                       <th>最近安排 / 下一步行动</th>
                       <th class="text-right">操作</th>
@@ -174,11 +176,12 @@
             <p>在此维护你的个人求职信息，数据将实时同步至网页端侧边栏。支持自定义添加任意字段与多段经历。</p>
           </div>
           <div class="resume-toolbar-right">
-            <button class="btn" id="resumeExportJsonBtn">导出简历 JSON</button>
-            <button class="btn" id="resumeImportJsonBtn">导入简历 JSON</button>
+            <button class="btn" id="resumeExportJsonBtn" title="导出结构化 JSON">导出 JSON</button>
+            <button class="btn" id="resumeImportJsonBtn">导入简历（JSON/TXT/MD）</button>
             <button class="btn" id="resumeResetSeedBtn">重置为示例</button>
-            <button class="btn btn-primary" id="saveAllResumeBtn">💾 保存并实时同步</button>
-            <input type="file" id="resumeFileInput" accept=".json,application/json" hidden>
+            <span class="resume-save-status is-saved" id="resumeSaveStatus" role="status">已保存</span>
+            <button class="btn btn-primary" id="saveAllResumeBtn">💾 手动保存</button>
+            <input type="file" id="resumeFileInput" accept=".json,.txt,.md,application/json,text/plain,text/markdown" hidden>
           </div>
         </div>
 
@@ -199,6 +202,14 @@
               <button type="button" class="btn-sm" data-action="add-kv" data-section="基本信息">+ 添加字段</button>
             </div>
             <div class="kv-container" id="kv-基本信息"></div>
+          </div>
+
+          <!-- 个人优势 -->
+          <div class="editor-card full-col" id="card-advantages">
+            <div class="editor-card-head">
+              <h3>✨ 个人优势</h3>
+            </div>
+            <textarea id="personalAdvantagesText" class="personal-advantages-text" rows="8" placeholder="请直接填写个人优势，无需添加分类标题"></textarea>
           </div>
 
           <!-- 教育经历 -->
@@ -295,7 +306,7 @@
           <input type="text" id="m-city" placeholder="例如：深圳 / 远程">
         </div>
         <div class="form-item">
-          <label>投递日期</label>
+          <label>校招启动日期</label>
           <input type="date" id="m-date">
         </div>
         <div class="form-item">
@@ -367,7 +378,7 @@
             <input type="text" id="ocr-position">
           </div>
           <div class="form-item">
-            <label>识别日期</label>
+            <label>校招启动日期</label>
             <input type="date" id="ocr-date">
           </div>
           <div class="form-item">

@@ -32,6 +32,9 @@
       "紧急联系人": "李华 (父子 13900139000)",
       "自我评价": "具备扎实的AI技术认知与产品化落地经验，深度理解大语言模型、多智能体交互机制。自驱力强，跨部门沟通流畅，多次主导高校与工业级产学研项目。"
     },
+    "个人优势": {
+      "个人优势": "具备产品规划、跨团队协作与复杂项目落地能力，善于将技术能力转化为可验证的业务价值。"
+    },
     "教育经历": [
       {
         "_rowName": "硕士",
@@ -58,25 +61,24 @@
     ],
     "实习经历": [
       {
-        "_rowName": "字节跳动",
         "单位": "北京字节跳动科技有限公司",
-        "部门": "商业化产品部",
         "岗位": "AI产品经理实习生",
-        "开始": "2025-06",
-        "结束": "至今",
-        "证明人": "王主管",
-        "岗位职责": "1. 主导智能广告生成 Agent 方案设计，构建提示词工程与评估指标集；\n2. 协同算法团队完成模型微调与端到端延迟优化，CTR 提升 12.4%；\n3. 撰写多份高保真 PRD 与交互原型，推动敏捷迭代上线。"
+        "岗位类型": "实习",
+        "工作开始时间": "2025-06",
+        "工作结束时间": "至今",
+        "岗位职责": "1. 主导智能广告生成 Agent 方案设计，构建提示词工程与评估指标集；\n2. 协同算法团队完成模型微调与端到端延迟优化，CTR 提升 12.4%；\n3. 撰写多份高保真 PRD 与交互原型，推动敏捷迭代上线。",
+        "主要成果": "推动核心方案按计划上线并完成效果验证。"
       }
     ],
     "项目经历": [
       {
-        "_rowName": "Multi-Agent 仿真系统",
         "项目名称": "基于大模型多智能体的自动化仿真与决策工作流平台",
         "角色": "核心负责人",
-        "开始": "2024-09",
-        "结束": "2025-05",
+        "项目开始时间": "2024-09",
+        "项目结束时间": "2025-05",
+        "项目概述": "面向工业仿真场景，构建大模型多智能体自动化决策工作流平台。",
         "主要工作": "1. 设计认知层-技能层解耦架构，结合拓扑校验与动态 Prompt 编排实现手绘草图到工业仿真的端到端闭环；\n2. 提出基于质心的空间推理机制，弥合自然语言与抽象边界条件之间的语义差距；\n3. 投稿 SCI/EI 顶级期刊一篇 (Under Review)。",
-        "技术栈": "Python, LLM Agent, LangChain, Vue.js, FastAPI"
+        "项目成果": "完成核心工作流验证并形成可复用的项目方法论。"
       }
     ],
     "竞赛与技能": {
@@ -118,6 +120,11 @@
     toast.textContent = msg;
     toast.classList.add('show');
     setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  function isExtensionContextInvalid(error) {
+    const message = String(error?.message || error || '');
+    return /extension context invalidated|receiving end does not exist|context.*invalid/i.test(message);
   }
 
   // ================= 统一存储适配层 =================
@@ -254,6 +261,164 @@
     if (msg) showToast(msg);
   }
 
+  const RECORD_IMPORT_ALIASES = {
+    company: ['company', 'companyName', 'company_name', '公司', '公司名称', '企业', '企业名称', '单位'],
+    position: ['position', 'positionName', 'position_name', 'job', 'jobTitle', 'job_title', 'role', '岗位', '岗位名称', '投递岗位', '职位', '职位名称'],
+    applicationUrl: ['applicationUrl', 'application_url', 'jobUrl', 'job_url', 'recruitmentUrl', 'recruitment_url', 'applyUrl', 'apply_url', 'campusSite', 'campus_site', 'url', 'link', '招聘链接', '网申链接', '招聘原链接', '网申原链接', '招聘/网申原链接', '原链接'],
+    city: ['city', 'location', 'baseLocations', 'base_locations', '城市', '工作城市', '工作地点', '地点'],
+    applicationDate: ['applicationDate', 'application_date', 'appliedAt', 'applied_at', 'applyStartDate', 'apply_start_date', 'date', '校招启动日期', '投递日期', '申请日期', '网申日期', '网申开始时间'],
+    stage: ['stage', 'status', 'currentStage', 'current_stage', 'statusAsOfToday', 'status_as_of_today', '阶段', '当前阶段', '投递状态'],
+    scheduleAt: ['scheduleAt', 'schedule_at', 'interviewAt', 'interview_at', '日程时间', '面试时间'],
+    recentSchedule: ['recentSchedule', 'recent_schedule', 'schedule', '最近安排', '日程内容'],
+    nextAction: ['nextAction', 'next_action', 'notes', 'memo', '下一步行动', '备注']
+  };
+
+  function normalizeImportKey(key) {
+    return String(key || '').toLowerCase().replace(/[\s_\-\/\\（）()【】\[\]：:]+/g, '');
+  }
+
+  function firstImportedValue(record, aliases) {
+    const sources = [record, record?.job, record?.application, record?.jobInfo, record?.positionInfo]
+      .filter(source => source && typeof source === 'object' && !Array.isArray(source));
+    const normalizedAliases = aliases.map(normalizeImportKey);
+    for (const source of sources) {
+      for (const [key, value] of Object.entries(source)) {
+        if (value === undefined || value === null || (typeof value === 'object' && !Array.isArray(value))) continue;
+        const text = Array.isArray(value)
+          ? value.filter(item => ['string', 'number'].includes(typeof item)).map(String).map(item => item.trim()).filter(Boolean).join('、')
+          : String(value).trim();
+        if (!text) continue;
+        if (normalizedAliases.includes(normalizeImportKey(key))) return text;
+      }
+    }
+    return '';
+  }
+
+  function normalizeImportedDate(value) {
+    const text = String(value || '').trim();
+    if (!text) return '';
+    const direct = text.match(/^(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
+    if (direct) {
+      return `${direct[1]}-${String(Number(direct[2])).padStart(2, '0')}-${String(Number(direct[3])).padStart(2, '0')}`;
+    }
+    const parsed = new Date(text);
+    return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
+  }
+
+  function normalizeImportedJobRecord(rawRecord) {
+    if (!rawRecord || typeof rawRecord !== 'object' || Array.isArray(rawRecord)) return null;
+    const company = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.company);
+    const applicationUrl = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.applicationUrl);
+    const rawApplicationDate = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.applicationDate);
+    const isCampusListing = Boolean(firstImportedValue(rawRecord, ['campusSite', 'campus_site']));
+    const year = rawApplicationDate.match(/20\d{2}/)?.[0] || new Date().getFullYear();
+    const position = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.position)
+      || (isCampusListing ? `${year} 校园招聘（待选岗位）` : '');
+    if (!company || !position) return null;
+
+    const imported = { company, position };
+    const city = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.city);
+    const applicationDate = normalizeImportedDate(rawApplicationDate);
+    const stage = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.stage);
+    const scheduleAt = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.scheduleAt);
+    const recentSchedule = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.recentSchedule);
+    const nextAction = firstImportedValue(rawRecord, RECORD_IMPORT_ALIASES.nextAction);
+
+    if (applicationUrl) imported.applicationUrl = /^www\./i.test(applicationUrl) ? `https://${applicationUrl}` : applicationUrl;
+    if (city) imported.city = city;
+    if (applicationDate) imported.applicationDate = applicationDate;
+    if (STAGES.includes(stage)) imported.stage = stage;
+    else if (isCampusListing && /关闭|结束|截止/.test(stage)) imported.stage = '已结束';
+    else if (isCampusListing) imported.stage = '待投递';
+    if (scheduleAt) imported.scheduleAt = scheduleAt;
+    if (recentSchedule) imported.recentSchedule = recentSchedule;
+    if (nextAction) imported.nextAction = nextAction;
+    return imported;
+  }
+
+  function extractImportedRecordList(parsed) {
+    if (Array.isArray(parsed)) return parsed;
+    if (!parsed || typeof parsed !== 'object') return [];
+    for (const key of ['records', 'applications', 'jobs', 'items', 'companies']) {
+      if (Array.isArray(parsed[key])) return parsed[key];
+    }
+    if (Array.isArray(parsed.data)) return parsed.data;
+    if (parsed.data && typeof parsed.data === 'object') {
+      for (const key of ['records', 'applications', 'jobs', 'items', 'companies']) {
+        if (Array.isArray(parsed.data[key])) return parsed.data[key];
+      }
+    }
+    return [parsed];
+  }
+
+  function findMatchingRecordIndex(imported) {
+    const normalizedUrl = String(imported.applicationUrl || '').trim().replace(/\/$/, '').toLowerCase();
+    if (normalizedUrl) {
+      const urlIndex = records.findIndex(record => String(record.applicationUrl || record.url || '').trim().replace(/\/$/, '').toLowerCase() === normalizedUrl);
+      if (urlIndex !== -1) return urlIndex;
+    }
+    const company = imported.company.trim().toLowerCase();
+    const position = imported.position.trim().toLowerCase();
+    return records.findIndex(record => {
+      const sameJob = String(record.company || '').trim().toLowerCase() === company
+        && String(record.position || '').trim().toLowerCase() === position;
+      if (!sameJob) return false;
+      const existingUrl = String(record.applicationUrl || record.url || '').trim();
+      return !normalizedUrl || !existingUrl;
+    });
+  }
+
+  $('#importRecordsJsonBtn').addEventListener('click', () => $('#recordsJsonFileInput').click());
+  $('#recordsJsonFileInput').addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (loadEvent) => {
+      try {
+        const parsed = JSON.parse(String(loadEvent.target.result || '').replace(/^\uFEFF/, ''));
+        const candidates = extractImportedRecordList(parsed);
+        if (candidates.length === 0) throw new Error('JSON 中没有找到投递记录');
+
+        let added = 0;
+        let updated = 0;
+        let skipped = 0;
+        candidates.forEach(candidate => {
+          const imported = normalizeImportedJobRecord(candidate);
+          if (!imported) {
+            skipped += 1;
+            return;
+          }
+          const matchIndex = findMatchingRecordIndex(imported);
+          if (matchIndex >= 0) {
+            records[matchIndex] = { ...records[matchIndex], ...imported, updatedAt: Date.now() };
+            updated += 1;
+          } else {
+            records.unshift({
+              id: cryptoId(),
+              city: '',
+              applicationDate: new Date().toISOString().slice(0, 10),
+              stage: '已投递',
+              applicationUrl: '',
+              scheduleAt: '',
+              recentSchedule: '',
+              nextAction: '',
+              ...imported,
+              updatedAt: Date.now()
+            });
+            added += 1;
+          }
+        });
+
+        if (added + updated === 0) throw new Error('没有可导入的记录，请确认每条数据包含公司名称和投递岗位');
+        await saveRecords(`✅ JSON 导入完成：新增 ${added} 条，更新 ${updated} 条${skipped ? `，跳过 ${skipped} 条` : ''}`);
+      } catch (error) {
+        alert(`导入投递 JSON 失败：${error.message || '文件格式无效'}`);
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  });
+
   function renderRecords() {
     const searchVal = $('#searchInput').value.trim().toLowerCase();
     const stageVal = $('#stageFilter').value;
@@ -389,6 +554,190 @@
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  const RESUME_SECTIONS = ['优先信息', '基本信息', '个人优势', '教育经历', '实习经历', '项目经历', '竞赛与技能'];
+  const PERSONAL_ADVANTAGE_KEY = '个人优势';
+  const FIXED_EXPERIENCE_FIELDS = {
+    '实习经历': [
+      { key: '单位', label: '单位' },
+      { key: '岗位', label: '岗位' },
+      { key: '岗位类型', label: '岗位类型' },
+      { key: '工作开始时间', label: '工作开始时间' },
+      { key: '工作结束时间', label: '工作结束时间' },
+      { key: '岗位职责', label: '岗位职责', textarea: true },
+      { key: '主要成果', label: '主要成果', textarea: true }
+    ],
+    '项目经历': [
+      { key: '项目名称', label: '项目名称' },
+      { key: '角色', label: '角色' },
+      { key: '项目开始时间', label: '项目开始时间' },
+      { key: '项目结束时间', label: '项目结束时间' },
+      { key: '项目概述', label: '项目概述', textarea: true },
+      { key: '主要工作', label: '主要工作', textarea: true },
+      { key: '项目成果', label: '项目成果', textarea: true }
+    ]
+  };
+
+  function textValue(value) {
+    if (value === undefined || value === null) return '';
+    if (Array.isArray(value)) return value.map(textValue).filter(Boolean).join('\n');
+    if (typeof value === 'object') {
+      return Object.entries(value)
+        .filter(([key]) => key !== 'index')
+        .map(([, item]) => textValue(item))
+        .filter(Boolean)
+        .join('\n');
+    }
+    return String(value).trim();
+  }
+
+  function nonEmptyObject(entries) {
+    return Object.fromEntries(entries.filter(([, value]) => textValue(value) !== ''));
+  }
+
+  function normalizePersonalAdvantages(value) {
+    if (typeof value === 'string') return { [PERSONAL_ADVANTAGE_KEY]: value.trim() };
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    const combined = Object.values(value).map(textValue).filter(Boolean).join('\n\n');
+    return combined ? { [PERSONAL_ADVANTAGE_KEY]: combined } : {};
+  }
+
+  function normalizeFixedExperienceItem(item, section) {
+    const source = item && typeof item === 'object' ? item : {};
+    if (section === '实习经历') {
+      return nonEmptyObject([
+        ['单位', source['单位'] || source.company],
+        ['岗位', source['岗位'] || source.title],
+        ['岗位类型', source['岗位类型'] || source['类型'] || source.employment_type],
+        ['工作开始时间', source['工作开始时间'] || source['开始时间'] || source['开始'] || source.start],
+        ['工作结束时间', source['工作结束时间'] || source['结束时间'] || source['结束'] || source.end],
+        ['岗位职责', source['岗位职责'] || source['工作职责'] || source['工作概述'] || source.responsibilities || source.summary],
+        ['主要成果', source['主要成果'] || source['工作成果'] || source['项目成果'] || source.achievements || source.project_results]
+      ]);
+    }
+    return nonEmptyObject([
+      ['项目名称', source['项目名称'] || source.name || source._rowName],
+      ['角色', source['角色'] || source.role],
+      ['项目开始时间', source['项目开始时间'] || source['开始时间'] || source['开始'] || source.start],
+      ['项目结束时间', source['项目结束时间'] || source['结束时间'] || source['结束'] || source.end],
+      ['项目概述', source['项目概述'] || source.summary],
+      ['主要工作', source['主要工作'] || source.responsibilities],
+      ['项目成果', source['项目成果'] || source.results]
+    ]);
+  }
+
+  function canonicalizeForCompare(value) {
+    if (Array.isArray(value)) return value.map(canonicalizeForCompare);
+    if (value && typeof value === 'object') {
+      return Object.keys(value).sort().reduce((result, key) => {
+        result[key] = canonicalizeForCompare(value[key]);
+        return result;
+      }, {});
+    }
+    return value;
+  }
+
+  function resumeDataEquals(left, right) {
+    return JSON.stringify(canonicalizeForCompare(left)) === JSON.stringify(canonicalizeForCompare(right));
+  }
+
+  function normalizeNativeResume(candidate) {
+    return {
+      '优先信息': candidate['优先信息'] || {},
+      '基本信息': candidate['基本信息'] || {},
+      '个人优势': normalizePersonalAdvantages(candidate['个人优势']),
+      '教育经历': Array.isArray(candidate['教育经历']) ? candidate['教育经历'] : [],
+      '实习经历': Array.isArray(candidate['实习经历']) ? candidate['实习经历'].map(item => normalizeFixedExperienceItem(item, '实习经历')) : [],
+      '项目经历': Array.isArray(candidate['项目经历']) ? candidate['项目经历'].map(item => normalizeFixedExperienceItem(item, '项目经历')) : [],
+      '竞赛与技能': candidate['竞赛与技能'] || {}
+    };
+  }
+
+  function normalizeExternalResume(candidate) {
+    const basics = candidate.basics || {};
+
+    const education = (Array.isArray(candidate.education) ? candidate.education : []).map(item => nonEmptyObject([
+      ['_rowName', [item.school, item.degree].filter(Boolean).join(' · ')],
+      ['学校', item.school],
+      ['专业', item.major],
+      ['学历', item.degree],
+      ['开始时间', item.start],
+      ['结束时间', item.end],
+      ['GPA', item.gpa],
+      ['专业排名', item.rank],
+      ['核心课程', textValue(item.courses)],
+      ['证书', textValue(item.certificates)],
+      ['备注', item.notes]
+    ]));
+
+    const experienceItems = [
+      ...(Array.isArray(candidate.internships) ? candidate.internships : []),
+      ...(Array.isArray(candidate.work_experience) ? candidate.work_experience : [])
+    ];
+    const internships = experienceItems.map(item => nonEmptyObject([
+      ['单位', item.company],
+      ['岗位', item.title],
+      ['岗位类型', item.employment_type],
+      ['工作开始时间', item.start],
+      ['工作结束时间', item.end],
+      ['岗位职责', [textValue(item.project), textValue(item.summary), textValue(item.responsibilities)].filter(Boolean).join('\n\n')],
+      ['主要成果', [textValue(item.achievements), textValue(item.project_results)].filter(Boolean).join('\n\n')]
+    ]));
+
+    const projects = (Array.isArray(candidate.independent_projects) ? candidate.independent_projects : []).map(item => nonEmptyObject([
+      ['项目名称', item.name],
+      ['角色', item.role],
+      ['项目开始时间', item.start],
+      ['项目结束时间', item.end],
+      ['项目概述', [textValue(item.mode), textValue(item.summary)].filter(Boolean).join('\n')],
+      ['主要工作', textValue(item.responsibilities)],
+      ['项目成果', textValue(item.results)]
+    ]));
+
+    const highlights = (Array.isArray(candidate.highlights) ? candidate.highlights : []).map(item => {
+      const detail = textValue(item.detail);
+      const extras = Object.entries(item)
+        .filter(([key]) => !['title', 'detail', 'index'].includes(key))
+        .map(([, value]) => textValue(value))
+        .filter(Boolean)
+        .join('\n');
+      return [detail, extras].filter(Boolean).join('\n');
+    }).filter(Boolean).join('\n\n');
+
+    return {
+      '优先信息': nonEmptyObject([
+        ['手机', basics.phone],
+        ['邮箱', basics.email],
+        ['求职意向', basics.target_role],
+        ['个人作品', basics.portfolio]
+      ]),
+      '基本信息': nonEmptyObject([
+        ['姓名', basics.name],
+        ['教育背景', basics.education_headline]
+      ]),
+      '个人优势': highlights ? { [PERSONAL_ADVANTAGE_KEY]: highlights } : {},
+      '教育经历': education,
+      '实习经历': internships,
+      '项目经历': projects,
+      '竞赛与技能': {}
+    };
+  }
+
+  function normalizeImportedResume(parsed) {
+    const candidate = parsed && parsed.resume && typeof parsed.resume === 'object'
+      ? parsed.resume
+      : parsed;
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+      throw new Error('简历 JSON 顶层必须是对象');
+    }
+    if (RESUME_SECTIONS.some(section => Object.prototype.hasOwnProperty.call(candidate, section))) {
+      return normalizeNativeResume(candidate);
+    }
+    if (candidate.basics || candidate.education || candidate.internships || candidate.work_experience || candidate.independent_projects) {
+      return normalizeExternalResume(candidate);
+    }
+    throw new Error('未识别到可导入的简历字段');
+  }
+
   // 搜索与过滤事件绑定
   $('#searchInput').addEventListener('input', renderRecords);
   $('#stageFilter').addEventListener('change', renderRecords);
@@ -499,12 +848,14 @@
   async function loadResume() {
     const saved = await storageGet(RESUME_STORAGE_KEY);
     if (saved && typeof saved === 'object') {
-      currentResume = saved;
+      currentResume = normalizeNativeResume(saved);
     } else {
       currentResume = DEFAULT_RESUME;
       await storageSet(RESUME_STORAGE_KEY, currentResume);
     }
     renderResumeEditor();
+    resumeHasUnsavedChanges = false;
+    updateResumeSaveStatus('已保存', 'saved');
   }
 
   function renderResumeEditor() {
@@ -522,44 +873,57 @@
       `).join('');
     });
 
+    const advantagesInput = $('#personalAdvantagesText');
+    if (advantagesInput) {
+      advantagesInput.value = currentResume['个人优势']?.[PERSONAL_ADVANTAGE_KEY] || '';
+    }
+
     // 渲染经历列表：教育经历、实习经历、项目经历
     ['教育经历', '实习经历', '项目经历'].forEach(sec => {
       const container = $(`#exp-${sec}`);
       if (!container) return;
       const list = Array.isArray(currentResume[sec]) ? currentResume[sec] : [];
-      container.innerHTML = list.map((item, idx) => `
-        <div class="exp-item-card" data-section="${sec}" data-index="${idx}">
-          <div class="exp-item-header">
-            <h4>#${idx + 1} ${escapeHtml(item._rowName || '经历')}</h4>
-            <div>
+      container.innerHTML = list.map((item, idx) => {
+        const fixedFields = FIXED_EXPERIENCE_FIELDS[sec];
+        const title = sec === '实习经历'
+          ? (item['单位'] || `第 ${idx + 1} 条实习`)
+          : sec === '项目经历'
+            ? (item['项目名称'] || `第 ${idx + 1} 个项目`)
+            : (item._rowName || `第 ${idx + 1} 条教育经历`);
+        const fields = fixedFields || [
+          { key: '_rowName', label: '经历标签' },
+          ...Object.keys(item).filter(key => key !== '_rowName').map(key => ({
+            key,
+            label: key,
+            textarea: ['主要工作', '岗位职责', '自我评价', '项目职责', '主要成果', '项目成果'].includes(key)
+          }))
+        ];
+        return `
+          <div class="exp-item-card" data-section="${sec}" data-index="${idx}">
+            <div class="exp-item-header">
+              <h4>#${idx + 1} ${escapeHtml(title)}</h4>
               <button type="button" class="btn-sm btn-danger" data-action="del-exp">删除此条</button>
             </div>
-          </div>
-          <div class="exp-fields-grid">
-            <div class="form-item">
-              <label>经历标签 (_rowName)</label>
-              <input type="text" class="exp-field" data-key="_rowName" value="${escapeHtml(item._rowName || '')}" placeholder="例如：硕士 / 腾讯">
-            </div>
-            ${Object.entries(item).filter(([k]) => k !== '_rowName').map(([k, v]) => {
-              const isLongText = ['主要工作', '岗位职责', '自我评价', '项目职责'].includes(k);
-              return `
-                <div class="form-item ${isLongText ? 'full-w' : ''}">
-                  <label>${escapeHtml(k)}</label>
-                  ${isLongText 
-                    ? `<textarea class="exp-field" data-key="${escapeHtml(k)}" rows="3">${escapeHtml(v)}</textarea>`
-                    : `<input type="text" class="exp-field" data-key="${escapeHtml(k)}" value="${escapeHtml(v)}">`
+            <div class="exp-fields-grid">
+              ${fields.map(field => `
+                <div class="form-item ${field.textarea ? 'full-w' : ''}">
+                  <label>${escapeHtml(field.label)}</label>
+                  ${field.textarea
+                    ? `<textarea class="exp-field" data-key="${escapeHtml(field.key)}" rows="4">${escapeHtml(item[field.key] || '')}</textarea>`
+                    : `<input type="text" class="exp-field" data-key="${escapeHtml(field.key)}" value="${escapeHtml(item[field.key] || '')}">`
                   }
                 </div>
-              `;
-            }).join('')}
+              `).join('')}
+            </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     });
   }
 
   // 添加 KV 字段函数
   function addKvField(sec) {
+    if (sec === '个人优势') return;
     const container = $(`#kv-${sec}`);
     if (!container) return;
     const row = document.createElement('div');
@@ -595,31 +959,26 @@
         { k: '结束时间', label: '结束时间', val: '2026-06' }
       ];
     } else if (sec === '实习经历') {
-      defaultFields = [
-        { k: '_rowName', label: '经历标签', val: '实习单位简写' },
-        { k: '单位', label: '单位全称', val: '' },
-        { k: '部门', label: '部门', val: '' },
-        { k: '岗位', label: '岗位名称', val: '' },
-        { k: '开始', label: '开始时间', val: '2025-06' },
-        { k: '结束', label: '结束时间', val: '至今' },
-        { k: '岗位职责', label: '岗位职责 (长文本)', val: '', isTextarea: true }
-      ];
+      defaultFields = FIXED_EXPERIENCE_FIELDS[sec].map(field => ({
+        k: field.key,
+        label: field.label,
+        val: field.key === '岗位类型' ? '实习' : '',
+        isTextarea: field.textarea
+      }));
     } else if (sec === '项目经历') {
-      defaultFields = [
-        { k: '_rowName', label: '经历标签', val: '项目简称' },
-        { k: '项目名称', label: '项目全称', val: '' },
-        { k: '角色', label: '担任角色', val: '核心负责人' },
-        { k: '开始', label: '开始时间', val: '2024-09' },
-        { k: '结束', label: '结束时间', val: '至今' },
-        { k: '主要工作', label: '主要工作 (长文本)', val: '', isTextarea: true }
-      ];
+      defaultFields = FIXED_EXPERIENCE_FIELDS[sec].map(field => ({
+        k: field.key,
+        label: field.label,
+        val: '',
+        isTextarea: field.textarea
+      }));
     }
 
     const currentCount = container.querySelectorAll('.exp-item-card').length + 1;
 
     card.innerHTML = `
       <div class="exp-item-header">
-        <h4>#${currentCount} 新增经历</h4>
+        <h4>#${currentCount} ${sec === '实习经历' ? '新增实习' : sec === '项目经历' ? '新增项目' : '新增教育经历'}</h4>
         <button type="button" class="btn-sm btn-danger" data-action="del-exp">删除此条</button>
       </div>
       <div class="exp-fields-grid">
@@ -653,16 +1012,19 @@
     if (action === 'add-kv') {
       e.preventDefault();
       addKvField(sec);
+      markResumeDirty();
       showToast(`已在「${sec}」中添加新字段`);
     } else if (action === 'add-exp') {
       e.preventDefault();
       addExperienceRow(sec);
+      markResumeDirty();
       showToast(`已在「${sec}」中添加新经历`);
     } else if (action === 'del-kv') {
       e.preventDefault();
       const row = btn.closest('.kv-row');
       if (row) {
         row.remove();
+        markResumeDirty();
         showToast('已删除该字段');
       }
     } else if (action === 'del-exp') {
@@ -675,17 +1037,39 @@
         if (parent) {
           parent.querySelectorAll('.exp-item-card').forEach((c, idx) => {
             const h4 = c.querySelector('.exp-item-header h4');
-            const tag = c.querySelector('.exp-field[data-key="_rowName"]')?.value || '经历';
+            const section = c.getAttribute('data-section');
+            const tag = section === '实习经历'
+              ? (c.querySelector('.exp-field[data-key="单位"]')?.value || `第 ${idx + 1} 条实习`)
+              : section === '项目经历'
+                ? (c.querySelector('.exp-field[data-key="项目名称"]')?.value || `第 ${idx + 1} 个项目`)
+                : (c.querySelector('.exp-field[data-key="_rowName"]')?.value || `第 ${idx + 1} 条教育经历`);
             if (h4) h4.textContent = `#${idx + 1} ${tag}`;
           });
         }
+        markResumeDirty();
         showToast('已删除该段经历');
       }
     }
   });
 
-  // 从 DOM 收集并保存简历数据
-  async function collectAndSaveResume() {
+  const saveResumeBtn = $('#saveAllResumeBtn');
+  const resumeSaveStatus = $('#resumeSaveStatus');
+  let resumeHasUnsavedChanges = false;
+
+  function updateResumeSaveStatus(text, state = '') {
+    resumeSaveStatus.textContent = text;
+    resumeSaveStatus.classList.toggle('is-saved', state === 'saved');
+    resumeSaveStatus.classList.toggle('is-error', state === 'error');
+  }
+
+  function markResumeDirty() {
+    resumeHasUnsavedChanges = true;
+    updateResumeSaveStatus('有未保存修改');
+  }
+
+  $('#resume-tab').addEventListener('input', markResumeDirty);
+
+  function collectResumeEditorData() {
     const updated = {};
 
     // 收集 KV
@@ -698,6 +1082,9 @@
         if (k) updated[sec][k] = v;
       });
     });
+
+    const advantagesText = $('#personalAdvantagesText')?.value.trim() || '';
+    updated['个人优势'] = advantagesText ? { [PERSONAL_ADVANTAGE_KEY]: advantagesText } : {};
 
     // 收集经历
     ['教育经历', '实习经历', '项目经历'].forEach(sec => {
@@ -716,27 +1103,248 @@
       });
     });
 
-    currentResume = updated;
-    await storageSet(RESUME_STORAGE_KEY, currentResume);
-    saveSnapshot(records, currentResume);
-    showToast('🎉 简历资料库已保存！所有网页侧边栏已实时同步');
+    return updated;
   }
 
-  $('#saveAllResumeBtn').addEventListener('click', collectAndSaveResume);
+  // 从 DOM 收集、写入并回读校验简历数据
+  async function collectAndSaveResume() {
+    if (saveResumeBtn.disabled) return;
+    const updated = collectResumeEditorData();
 
-  // 导出简历 JSON
-  $('#resumeExportJsonBtn').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(currentResume, null, 2)], { type: 'application/json' });
+    saveResumeBtn.disabled = true;
+    saveResumeBtn.textContent = '正在保存…';
+    updateResumeSaveStatus('正在写入浏览器…');
+
+    try {
+      await storageSet(RESUME_STORAGE_KEY, updated);
+      const persisted = await storageGet(RESUME_STORAGE_KEY);
+      if (!resumeDataEquals(persisted, updated)) {
+        throw new Error('保存后的数据校验不一致');
+      }
+
+      currentResume = persisted;
+      await saveSnapshot(records, currentResume);
+      resumeHasUnsavedChanges = false;
+      updateResumeSaveStatus('已保存并同步', 'saved');
+      showToast('🎉 简历资料库已保存并完成同步');
+    } catch (error) {
+      console.error('保存简历失败', error);
+      resumeHasUnsavedChanges = true;
+      updateResumeSaveStatus('保存失败', 'error');
+      showToast('❌ 保存失败，请刷新看板后重试');
+      const guidance = isExtensionContextInvalid(error)
+        ? '插件刚刚被重新加载，当前看板页面已经失效。请刷新或关闭后重新打开看板，再保存一次。'
+        : `写入浏览器存储失败：${error?.message || '未知错误'}。请刷新看板后重试。`;
+      alert(`简历没有保存成功。\n\n${guidance}`);
+    } finally {
+      saveResumeBtn.disabled = false;
+      saveResumeBtn.textContent = '💾 手动保存';
+    }
+  }
+
+  saveResumeBtn.addEventListener('click', collectAndSaveResume);
+
+  function downloadResumeFile(content, extension, mimeType) {
+    const blob = new Blob([content], { type: `${mimeType};charset=utf-8` });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `resume_profile_${new Date().toISOString().slice(0,10)}.json`;
+    a.download = `resume_profile_${new Date().toISOString().slice(0, 10)}.${extension}`;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  function appendPlainField(lines, key, value) {
+    const parts = String(value ?? '').split(/\r?\n/);
+    lines.push(`${key}：${parts.shift() || ''}`);
+    parts.forEach(line => lines.push(`  ${line}`));
+  }
+
+  function appendMarkdownField(lines, key, value) {
+    const safeKey = String(key).replace(/\*/g, '\\*');
+    const parts = String(value ?? '').split(/\r?\n/);
+    lines.push(`- **${safeKey}**：${parts.shift() || ''}`);
+    parts.forEach(line => lines.push(`  ${line}`));
+  }
+
+  function resumeToPlainText(resume) {
+    const lines = [`简历：${resume['基本信息']?.['姓名'] || '未命名'}`, ''];
+    RESUME_SECTIONS.forEach(section => {
+      const data = resume[section];
+      if (!data || (Array.isArray(data) ? data.length === 0 : Object.keys(data).length === 0)) return;
+      lines.push(`【${section}】`);
+      if (Array.isArray(data)) {
+        data.forEach((item, index) => {
+          lines.push(`[${index + 1}] ${item._rowName || `${section}${index + 1}`}`);
+          Object.entries(item).filter(([key]) => key !== '_rowName').forEach(([key, value]) => {
+            appendPlainField(lines, key, value);
+          });
+          lines.push('');
+        });
+      } else {
+        Object.entries(data).forEach(([key, value]) => appendPlainField(lines, key, value));
+        lines.push('');
+      }
+    });
+    return lines.join('\n').trim() + '\n';
+  }
+
+  function resumeToMarkdown(resume) {
+    const name = resume['基本信息']?.['姓名'] || '未命名';
+    const lines = [`# ${name}的简历`, ''];
+    RESUME_SECTIONS.forEach(section => {
+      const data = resume[section];
+      if (!data || (Array.isArray(data) ? data.length === 0 : Object.keys(data).length === 0)) return;
+      lines.push(`## ${section}`, '');
+      if (Array.isArray(data)) {
+        data.forEach((item, index) => {
+          lines.push(`### ${index + 1}. ${item._rowName || `${section}${index + 1}`}`, '');
+          Object.entries(item).filter(([key]) => key !== '_rowName').forEach(([key, value]) => {
+            appendMarkdownField(lines, key, value);
+          });
+          lines.push('');
+        });
+      } else {
+        Object.entries(data).forEach(([key, value]) => appendMarkdownField(lines, key, value));
+        lines.push('');
+      }
+    });
+    return lines.join('\n').trim() + '\n';
+  }
+
+  const RESUME_SECTION_ALIASES = {
+    'priority': '优先信息',
+    'priority info': '优先信息',
+    'basics': '基本信息',
+    'basic info': '基本信息',
+    'personal information': '基本信息',
+    'highlights': '个人优势',
+    'personal advantages': '个人优势',
+    'strengths': '个人优势',
+    'education': '教育经历',
+    'internships': '实习经历',
+    'work experience': '实习经历',
+    'experience': '实习经历',
+    'projects': '项目经历',
+    'project experience': '项目经历',
+    'skills': '竞赛与技能',
+    'awards and skills': '竞赛与技能'
+  };
+
+  function emptyResumeProfile() {
+    return {
+      '优先信息': {},
+      '基本信息': {},
+      '个人优势': {},
+      '教育经历': [],
+      '实习经历': [],
+      '项目经历': [],
+      '竞赛与技能': {}
+    };
+  }
+
+  function normalizeResumeSectionHeading(rawHeading) {
+    const heading = String(rawHeading || '')
+      .replace(/^[#\s【\[]+|[】\]\s]+$/g, '')
+      .replace(/^[^\p{L}\p{N}]+/u, '')
+      .trim();
+    const nativeSection = RESUME_SECTIONS.find(section => heading === section || heading.startsWith(section));
+    if (nativeSection) return nativeSection;
+    return RESUME_SECTION_ALIASES[heading.toLowerCase()] || null;
+  }
+
+  function parseTextResume(rawText, format) {
+    const resume = emptyResumeProfile();
+    const arraySections = new Set(['教育经历', '实习经历', '项目经历']);
+    let currentSection = null;
+    let currentItem = null;
+    let lastContainer = null;
+    let lastKey = null;
+    let parsedFieldCount = 0;
+
+    const setField = (key, value) => {
+      if (!currentSection || !key) return;
+      let container;
+      if (arraySections.has(currentSection)) {
+        if (!currentItem) {
+          currentItem = { _rowName: '导入经历' };
+          resume[currentSection].push(currentItem);
+        }
+        container = currentItem;
+      } else {
+        container = resume[currentSection];
+      }
+      container[key.trim()] = String(value || '').trim();
+      lastContainer = container;
+      lastKey = key.trim();
+      parsedFieldCount += 1;
+    };
+
+    String(rawText || '').replace(/^\uFEFF/, '').split(/\r?\n/).forEach(rawLine => {
+      const line = rawLine.replace(/\s+$/, '');
+      const trimmed = line.trim();
+      if (!trimmed) return;
+
+      const markdownSection = format === 'md' ? line.match(/^##(?!#)\s+(.+?)\s*$/) : null;
+      const plainSection = format === 'txt' ? line.match(/^【(.+?)】\s*$/) : null;
+      const fallbackSection = !markdownSection && !plainSection && !/[：:]/.test(trimmed) && trimmed.length <= 30
+        ? normalizeResumeSectionHeading(trimmed)
+        : null;
+      const section = normalizeResumeSectionHeading(markdownSection?.[1] || plainSection?.[1]) || fallbackSection;
+      if (section) {
+        currentSection = section;
+        currentItem = null;
+        lastContainer = null;
+        lastKey = null;
+        return;
+      }
+
+      if (currentSection && arraySections.has(currentSection)) {
+        const markdownItem = format === 'md' ? line.match(/^###\s+(?:\d+\.\s*)?(.+?)\s*$/) : null;
+        const plainItem = format === 'txt' ? line.match(/^\[\d+\]\s*(.+?)\s*$/) : null;
+        const itemTitle = markdownItem?.[1] || plainItem?.[1];
+        if (itemTitle) {
+          currentItem = { _rowName: itemTitle.trim() };
+          resume[currentSection].push(currentItem);
+          lastContainer = null;
+          lastKey = null;
+          return;
+        }
+      }
+
+      // 本插件导出的多行字段使用两个空格缩进；必须先于“字段：内容”解析，
+      // 避免正文中的英文冒号被误判成新的字段名。
+      if (/^\s{2,}\S/.test(line) && lastContainer && lastKey) {
+        lastContainer[lastKey] = `${lastContainer[lastKey]}\n${trimmed}`.trim();
+        return;
+      }
+
+      let fieldMatch = null;
+      if (format === 'md') {
+        fieldMatch = line.match(/^\s*[-*]\s+\*\*(.+?)\*\*\s*[：:]\s*(.*)$/)
+          || line.match(/^\s*[-*]\s+([^：:]{1,40})[：:]\s*(.*)$/);
+      } else {
+        fieldMatch = line.match(/^\s*([^：:]{1,40})[：:]\s*(.*)$/);
+      }
+      if (fieldMatch && currentSection) {
+        setField(fieldMatch[1].replace(/\\\*/g, '*'), fieldMatch[2]);
+        return;
+      }
+
+    });
+
+    if (parsedFieldCount === 0) {
+      throw new Error('未识别到简历栏目或字段。TXT/MD 请使用“栏目 + 字段：内容”的结构。');
+    }
+    return resume;
+  }
+
+  $('#resumeExportJsonBtn').addEventListener('click', () => {
+    downloadResumeFile(JSON.stringify(collectResumeEditorData(), null, 2), 'json', 'application/json');
     showToast('简历 JSON 已导出');
   });
 
-  // 导入简历 JSON
+  // 导入 JSON、TXT 或 Markdown 简历
   $('#resumeImportJsonBtn').addEventListener('click', () => $('#resumeFileInput').click());
   $('#resumeFileInput').addEventListener('change', (e) => {
     const file = e.target.files[0];
@@ -744,15 +1352,25 @@
     const reader = new FileReader();
     reader.onload = async (evt) => {
       try {
-        const parsed = JSON.parse(evt.target.result);
-        if (parsed && typeof parsed === 'object') {
-          currentResume = parsed;
-          await storageSet(RESUME_STORAGE_KEY, currentResume);
-          renderResumeEditor();
-          showToast('✅ 简历已成功导入并同步！');
+        const raw = String(evt.target.result || '');
+        const extension = file.name.split('.').pop().toLowerCase();
+        if (!['json', 'txt', 'md'].includes(extension)) {
+          throw new Error('仅支持 JSON、TXT 和 MD 文件');
         }
+        currentResume = extension === 'json'
+          ? normalizeImportedResume(JSON.parse(raw.replace(/^\uFEFF/, '')))
+          : normalizeNativeResume(parseTextResume(raw, extension));
+        await storageSet(RESUME_STORAGE_KEY, currentResume);
+        const persisted = await storageGet(RESUME_STORAGE_KEY);
+        if (!resumeDataEquals(persisted, currentResume)) throw new Error('导入后的数据校验不一致');
+        currentResume = persisted;
+        await saveSnapshot(records, currentResume);
+        renderResumeEditor();
+        resumeHasUnsavedChanges = false;
+        updateResumeSaveStatus('已保存并同步', 'saved');
+        showToast(`✅ ${extension.toUpperCase()} 简历已导入并同步！`);
       } catch (err) {
-        alert('导入失败：不是有效的 JSON 文件');
+        alert(`导入失败：${err.message || '文件格式无效'}`);
       }
     };
     reader.readAsText(file);
@@ -765,6 +1383,8 @@
       currentResume = DEFAULT_RESUME;
       await storageSet(RESUME_STORAGE_KEY, currentResume);
       renderResumeEditor();
+      resumeHasUnsavedChanges = false;
+      updateResumeSaveStatus('已保存并同步', 'saved');
       showToast('已重置为示例简历');
     }
   });

@@ -24,6 +24,9 @@ const DEFAULT_RESUME_DATA = {
     "紧急联系人": "李华 (父子 13900139000)",
     "自我评价": "具备扎实的AI技术认知与产品化落地经验，深度理解大语言模型、多智能体交互机制。自驱力强，跨部门沟通流畅，多次主导高校与工业级产学研项目。"
   },
+  "个人优势": {
+    "个人优势": "具备产品规划、跨团队协作与复杂项目落地能力，善于将技术能力转化为可验证的业务价值。"
+  },
   "教育经历": [
     {
       "_rowName": "硕士",
@@ -50,25 +53,24 @@ const DEFAULT_RESUME_DATA = {
   ],
   "实习经历": [
     {
-      "_rowName": "字节跳动",
       "单位": "北京字节跳动科技有限公司",
-      "部门": "商业化产品部",
       "岗位": "AI产品经理实习生",
-      "开始": "2025-06",
-      "结束": "至今",
-      "证明人": "王主管",
-      "岗位职责": "1. 主导智能广告生成 Agent 方案设计，构建提示词工程与评估指标集；\n2. 协同算法团队完成模型微调与端到端延迟优化，CTR 提升 12.4%；\n3. 撰写多份高保真 PRD 与交互原型，推动敏捷迭代上线。"
+      "岗位类型": "实习",
+      "工作开始时间": "2025-06",
+      "工作结束时间": "至今",
+      "岗位职责": "1. 主导智能广告生成 Agent 方案设计，构建提示词工程与评估指标集；\n2. 协同算法团队完成模型微调与端到端延迟优化，CTR 提升 12.4%；\n3. 撰写多份高保真 PRD 与交互原型，推动敏捷迭代上线。",
+      "主要成果": "推动核心方案按计划上线并完成效果验证。"
     }
   ],
   "项目经历": [
     {
-      "_rowName": "Multi-Agent 仿真系统",
       "项目名称": "基于大模型多智能体的自动化仿真与决策工作流平台",
       "角色": "核心负责人",
-      "开始": "2024-09",
-      "结束": "2025-05",
+      "项目开始时间": "2024-09",
+      "项目结束时间": "2025-05",
+      "项目概述": "面向工业仿真场景，构建大模型多智能体自动化决策工作流平台。",
       "主要工作": "1. 设计认知层-技能层解耦架构，结合拓扑校验与动态 Prompt 编排实现手绘草图到工业仿真的端到端闭环；\n2. 提出基于质心的空间推理机制，弥合自然语言与抽象边界条件之间的语义差距；\n3. 投稿 SCI/EI 顶级期刊一篇 (Under Review)。",
-      "技术栈": "Python, LLM Agent, LangChain, Vue.js, FastAPI"
+      "项目成果": "完成核心工作流验证并形成可复用的项目方法论。"
     }
   ],
   "竞赛与技能": {
@@ -99,6 +101,48 @@ async function openOrFocusDashboard(targetHash = '') {
     await chrome.tabs.create({ url: fullTargetUrl });
   }
 }
+
+function canInjectAssistant(url) {
+  return /^https?:\/\//i.test(String(url || ''));
+}
+
+async function sendToggleAssistant(tabId) {
+  const response = await chrome.tabs.sendMessage(tabId, { type: 'TOGGLE_ASSISTANT' });
+  if (!response?.ok) throw new Error('助手页面脚本没有响应');
+  return response;
+}
+
+async function recoverAndToggleAssistant(tab) {
+  if (!tab?.id || !canInjectAssistant(tab.url)) {
+    throw new Error('当前页面不支持注入简历助手');
+  }
+
+  try {
+    return await sendToggleAssistant(tab.id);
+  } catch (_) {
+    // 扩展重新加载后，旧脚本的 DOM 可能仍留在页面中，但事件监听已经失效。
+    // 先清理旧容器，再注入当前版本脚本并打开侧栏。
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => document.getElementById('autumn-job-assistant-host')?.remove()
+    });
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ['content.js']
+    });
+    return sendToggleAssistant(tab.id);
+  }
+}
+
+chrome.commands.onCommand.addListener(async (command) => {
+  if (command !== 'toggle-resume-assistant') return;
+  try {
+    const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await recoverAndToggleAssistant(activeTab);
+  } catch (error) {
+    console.warn('无法打开网页简历助手', error);
+  }
+});
 
 // 初始化时检查并写入默认简历（如果尚无配置）
 chrome.runtime.onInstalled.addListener(async (details) => {
